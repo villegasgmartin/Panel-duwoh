@@ -28,14 +28,15 @@ Reglas para cualquier agente de IA (Claude Code, Codex, Cursor) y para personas 
 | Comando | Qué hace |
 | --- | --- |
 | `npm install` | Instala todos los workspaces |
-| `npm run dev` | Levanta Postgres (Docker), API y web |
+| `npm run dev` | Levanta Postgres (Docker), aplica migraciones, API y web |
 | `npm run build` | Build de todos los paquetes |
 | `npm run lint` | Oxlint en todo el monorepo |
 | `npm run typecheck` | `tsc` en cada workspace |
 | `npm test` | Vitest en cada workspace |
 | `npm run db:up` / `db:down` | Levanta / baja Postgres local |
-| `npm run db:migrate` | Aplica migraciones (Drizzle). *Desde el PR 2; hoy falla avisando.* |
-| `npm run db:seed` | Crea los admins iniciales desde `.env`. *Desde el PR 2; hoy falla avisando.* |
+| `npm run db:migrate` | Aplica las migraciones de `apps/api/drizzle/` |
+| `npm run db:generate -w @duwoh/api` | Genera una migración nueva a partir de `apps/api/src/db/schema/` |
+| `npm run db:seed` | Crea o actualiza los admins desde `SEED_ADMIN_*` (idempotente, no pisa contraseñas) |
 
 Antes de dar un cambio por terminado: `npm run lint && npm run typecheck && npm test`.
 
@@ -48,6 +49,8 @@ Antes de dar un cambio por terminado: `npm run lint && npm run typecheck && npm 
 - En el front, los componentes no llaman a `fetch`: usan los módulos de `apps/web/src/api/`.
 - Ningún componente de más de ~300 líneas: dividir.
 - Sin `any`. Validar en los bordes (requests, variables de entorno, respuestas externas) con Zod.
+- Base de datos: el schema vive en `apps/api/src/db/schema/`. Todo cambio se hace generando una migración (`db:generate`) y commiteándola. **Nunca** `drizzle-kit push` contra una base compartida o de producción.
+- Tests de la API: corren contra `DATABASE_URL_TEST` (tiene que terminar en `_test`; si no, se niegan a correr) y vacían las tablas entre tests.
 - `legacy/codedesk/` es solo referencia visual de CodeDesk (tema, `shared/ui`, Dashboard y Login). No se edita, no se importa y se elimina al terminar la fase 0.
 
 ## Estructura

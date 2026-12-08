@@ -177,7 +177,7 @@ Respuestas de error con forma `{ error: { code, message } }`. Todas las rutas re
 
 ## Fuera de alcance
 
-- CI con GitHub Actions (spec propia, a continuación de esta fase).
+- CI con GitHub Actions (spec propia; se implementa junto con el PR 7, después de la primera parte del front).
 - Finanzas, leads, tickets, sección SEO, mensajería, Slack y Claude.
 - Notas, enlaces, credenciales, informes y "base de datos" de CodeDesk: se rehacen en specs propias si se necesitan.
 - Rol `client` y portal de clientes.
