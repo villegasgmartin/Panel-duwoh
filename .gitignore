@@ -22,3 +22,6 @@ npm-debug.log*
 .DS_Store
 *.sw?
 *.local
+
+# Emails de desarrollo (recupero de contraseña sin Resend)
+apps/api/.mail/

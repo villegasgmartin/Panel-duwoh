@@ -10,13 +10,16 @@ export const testConfig: AppConfig = {
   webOrigin: 'http://localhost:5173',
   cookieDomain: undefined,
   databaseUrl: 'postgres://unused/unused_test',
+  jwtAccessSecret: 'secreto-de-tests-con-mas-de-32-caracteres',
+  trustProxyHops: 0,
+  email: undefined,
 };
 
 /** Conexión a la base de tests para el archivo actual; vacía las tablas antes de cada test. */
 export function useTestDb() {
   const database = createDb(inject('databaseUrl'));
   beforeEach(async () => {
-    await database.sql`truncate table users restart identity cascade`;
+    await database.sql`truncate table users, auth_rate_limits restart identity cascade`;
   });
   afterAll(() => database.close());
   return database;

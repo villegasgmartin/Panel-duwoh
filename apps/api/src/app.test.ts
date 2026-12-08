@@ -50,7 +50,7 @@ describe('formato de errores', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/eco',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', origin: testConfig.webOrigin },
       payload: '{ no es json',
     });
     expect(res.statusCode).toBe(400);

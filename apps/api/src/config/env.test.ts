@@ -6,6 +6,7 @@ const valid = {
   API_URL: 'http://localhost:3000',
   WEB_ORIGIN: 'http://localhost:5173',
   DATABASE_URL: 'postgres://user:secreto-super-privado@localhost:5432/panel_duwoh',
+  JWT_ACCESS_SECRET: 'x'.repeat(32),
 };
 
 function problemsOf(source: Record<string, string | undefined>): string[] {
@@ -60,10 +61,34 @@ describe('loadConfig', () => {
     };
     const problems = problemsOf(source);
     const message = new EnvError(problems).message;
-    expect(problems.map((p) => p.split(':')[0])).toEqual(['API_URL', 'WEB_ORIGIN', 'DATABASE_URL']);
+    expect(problems.map((p) => p.split(':')[0])).toEqual([
+      'API_URL',
+      'WEB_ORIGIN',
+      'DATABASE_URL',
+      'JWT_ACCESS_SECRET',
+    ]);
     expect(message).toContain('API_URL: falta');
     expect(message).not.toContain('secreto-super-privado');
     expect(message).not.toContain('no-es-url');
+  });
+});
+
+describe('variables de auth', () => {
+  it('exige JWT_ACCESS_SECRET de al menos 32 caracteres', () => {
+    expect(problemsOf({ ...valid, JWT_ACCESS_SECRET: 'corto' })).toEqual([
+      'JWT_ACCESS_SECRET: debe tener al menos 32 caracteres',
+    ]);
+  });
+
+  it('exige RESEND_API_KEY en producción y EMAIL_FROM si hay clave', () => {
+    expect(problemsOf({ ...valid, NODE_ENV: 'production' })).toEqual(['RESEND_API_KEY: falta']);
+    expect(problemsOf({ ...valid, RESEND_API_KEY: 're_x' })).toEqual(['EMAIL_FROM: falta']);
+  });
+
+  it('sin Resend en desarrollo no hay email configurado; TRUST_PROXY_HOPS por defecto 0', () => {
+    const config = loadConfig(valid);
+    expect(config.email).toBeUndefined();
+    expect(config.trustProxyHops).toBe(0);
   });
 });
 

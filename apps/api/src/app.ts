@@ -1,16 +1,28 @@
+import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import Fastify, { type FastifyServerOptions } from 'fastify';
+import { registerAuth } from './auth/plugin.js';
 import type { AppConfig } from './config/env.js';
 import type { Database } from './db/client.js';
+import { LOCAL_MAIL_DIR, createFileMailer, createResendMailer, type Mailer } from './lib/mailer.js';
+import { systemClock, type Clock } from './lib/tokens.js';
 import { registerErrorHandling } from './plugins/errors.js';
+import { authRoutes } from './routes/auth.js';
 import { healthRoutes } from './routes/health.js';
+import { meRoutes } from './routes/me.js';
 
 export interface AppDeps {
   config: AppConfig;
   db: Database;
   /** Chequeo de la base para /health. */
   pingDb: () => Promise<void>;
+  /** Por defecto, la hora del sistema. Los tests la controlan. */
+  clock?: Clock;
+  /** Por defecto: Resend si está configurado; si no, archivos en apps/api/.mail/. */
+  mailer?: Mailer;
+  /** Solo tests: captura los logs (con la misma redaction que producción). */
+  logStream?: NodeJS.WritableStream;
 }
 
 const REDACT = [
@@ -20,9 +32,16 @@ const REDACT = [
   '*.password',
   '*.passwordHash',
   '*.password_hash',
+  '*.currentPassword',
+  '*.newPassword',
+  '*.token',
 ];
 
-function loggerFor(nodeEnv: AppConfig['nodeEnv']): NonNullable<FastifyServerOptions['logger']> {
+function loggerFor(
+  nodeEnv: AppConfig['nodeEnv'],
+  stream: NodeJS.WritableStream | undefined,
+): NonNullable<FastifyServerOptions['logger']> {
+  if (stream) return { level: 'info', redact: REDACT, stream };
   if (nodeEnv === 'test') return false;
   if (nodeEnv === 'development') {
     return {
@@ -35,17 +54,33 @@ function loggerFor(nodeEnv: AppConfig['nodeEnv']): NonNullable<FastifyServerOpti
 
 /** Arma la app sin escuchar: server.ts la levanta y los tests usan inject(). */
 export async function buildApp(deps: AppDeps) {
+  const { config, db } = deps;
   const app = Fastify({
-    logger: loggerFor(deps.config.nodeEnv),
-    // Railway pone un proxy delante: la IP real viene en X-Forwarded-For.
-    trustProxy: true,
+    logger: loggerFor(config.nodeEnv, deps.logStream),
+    // Solo se confía en X-Forwarded-For hasta TRUST_PROXY_HOPS saltos (Railway: 1). Con 0 se usa
+    // la IP de la conexión: la cabecera la puede inventar el cliente y saltear el límite de intentos.
+    trustProxy: (_address, hop) => hop < config.trustProxyHops,
   });
+
+  const clock = deps.clock ?? systemClock;
+  const mailer =
+    deps.mailer ??
+    (config.email
+      ? createResendMailer(config.email.resendApiKey, config.email.from)
+      : createFileMailer(LOCAL_MAIL_DIR, (file) =>
+          app.log.info(`email guardado en apps/api/.mail/${file}`),
+        ));
 
   registerErrorHandling(app);
   await app.register(helmet);
-  await app.register(cors, { origin: [deps.config.webOrigin], credentials: true });
+  await app.register(cors, { origin: [config.webOrigin], credentials: true });
+  await app.register(cookie);
+  const authenticate = registerAuth(app, { config, db, clock });
 
   healthRoutes(app, deps.pingDb);
+  const routeDeps = { config, db, clock, mailer, authenticate };
+  authRoutes(app, routeDeps);
+  meRoutes(app, routeDeps);
 
   return app;
 }
