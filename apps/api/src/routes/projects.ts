@@ -26,6 +26,7 @@ import { projectMembers, projectViewers, projects, users } from '../db/schema/in
 import { AppError } from '../lib/errors.js';
 import { parseBody } from '../lib/validation.js';
 import { assertClientExists, loadProjects } from '../resources/projects.js';
+import { closeRunning, inProject } from '../resources/time.js';
 import type { RouteDeps } from './deps.js';
 
 const memberEditable = new Set<string>(PROJECT_MEMBER_EDITABLE_FIELDS);
@@ -88,7 +89,14 @@ export function projectRoutes(app: FastifyInstance, deps: RouteDeps): void {
       ...data,
       ...(archived !== undefined && { archivedAt: archived ? clock() : null }),
     };
-    if (sent.length > 0) await db.update(projects).set(changes).where(eq(projects.id, id));
+    if (sent.length > 0) {
+      await db.transaction(async (tx) => {
+        await tx.update(projects).set(changes).where(eq(projects.id, id));
+        // En un proyecto archivado no se registra tiempo: se cortan los cronómetros que corrían.
+        if (archived && changes.archivedAt)
+          await closeRunning(tx, inProject(id), changes.archivedAt);
+      });
+    }
     return getProject(auth, id);
   });
 

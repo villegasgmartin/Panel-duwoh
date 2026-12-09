@@ -26,8 +26,8 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   finalizado: 'Finalizado',
 };
 
-/** Color por defecto de un proyecto (el primero de la paleta de CodeDesk). */
-export const DEFAULT_PROJECT_COLOR = '#2563EB';
+/** Color por defecto de un proyecto: el violeta de Duwoh. */
+export const DEFAULT_PROJECT_COLOR = '#2E1941';
 
 /** HEX `#RRGGBB`, guardado en mayúsculas. */
 export const hexColorSchema = z

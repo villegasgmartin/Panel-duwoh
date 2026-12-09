@@ -1,7 +1,7 @@
 ---
 id: 009-ci
 autor: martin
-estado: in-progress     # draft → approved → in-progress → done · on-hold = en pausa
+estado: done            # draft → approved → in-progress → done · on-hold = en pausa
 fecha: 2026-12-09
 depende-de: specs/000-fundaciones
 pr: "feat(web): usuarios y clientes"   # va junto al PR 7a (spec 008)

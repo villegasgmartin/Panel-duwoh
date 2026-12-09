@@ -29,6 +29,27 @@
       "when": 1796777297152,
       "tag": "0003_client_role",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796811982518,
+      "tag": "0004_project_color_duwoh",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796813948159,
+      "tag": "0005_tareas_colaboracion",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796814458315,
+      "tag": "0006_task_events_seq",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ import { isUniqueViolation } from '../lib/db-errors.js';
 import { AppError } from '../lib/errors.js';
 import { parseBody } from '../lib/validation.js';
 import { assignableUser, loadAdminUser, loadAdminUsers } from '../resources/users.js';
+import { closeRunning, runningOf } from '../resources/time.js';
 import type { RouteDeps } from './deps.js';
 
 const emailTaken = () =>
@@ -133,7 +134,11 @@ export function userRoutes(app: FastifyInstance, deps: RouteDeps): void {
           throw error;
         }
       }
-      if (body.isActive === false) await revokeAllSessions(tx, id, now);
+      if (body.isActive === false) {
+        await revokeAllSessions(tx, id, now);
+        // Si tenía el cronómetro corriendo, se corta en el momento de la desactivación.
+        await closeRunning(tx, runningOf(id), now);
+      }
     });
     return getUserOr404(id);
   });

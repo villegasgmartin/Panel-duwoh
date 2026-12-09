@@ -10,6 +10,7 @@ const db = () => database.db;
 const setup = () => scenario(db());
 
 const ADMIN_ONLY: Call[] = [
+  ['GET /time-report', (as) => as.get('/time-report')],
   ['GET /users', (as) => as.get('/users')],
   ['POST /users', (as) => as.post('/users', { email: 'x@duwoh.test', name: 'X', role: 'member' })],
   ['POST /users/:id/invitation', (as, s) => as.post(`/users/${s.users.aure.id}/invitation`)],

@@ -1,4 +1,4 @@
-import type { AdminUser, Client, ClientLimited, Project } from '@duwoh/shared';
+import type { AdminUser, Client, ClientLimited, Project, Task } from '@duwoh/shared';
 
 let seq = 0;
 const uuid = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
@@ -66,6 +66,29 @@ export function project(overrides: Partial<Project> = {}): Project {
     members: [],
     viewers: [],
     taskCounts: {},
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function task(overrides: Partial<Task> = {}): Task {
+  return {
+    id: uuid(),
+    project: { id: '00000000-0000-4000-8000-0000000000aa', name: 'Web Sol', color: '#2E1941' },
+    title: 'Armar la home',
+    description: null,
+    status: 'pendiente',
+    priority: null,
+    dueDate: null,
+    position: 0,
+    checklist: [],
+    visibleToClient: false,
+    trackedSeconds: 0,
+    commentCount: 0,
+    attachmentCount: 0,
+    assignee: null,
+    createdBy: { id: '00000000-0000-4000-8000-0000000000bb', name: 'Ana' },
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z',
     ...overrides,

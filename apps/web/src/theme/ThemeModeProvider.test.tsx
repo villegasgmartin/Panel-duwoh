@@ -17,15 +17,15 @@ const mount = () =>
   );
 
 describe('tema', () => {
-  it('arranca en claro y la elección queda guardada', async () => {
+  it('arranca en oscuro y la elección queda guardada', async () => {
     const first = mount();
     const user = userEvent.setup();
-    expect(screen.getByRole('button')).toHaveTextContent('light');
-    await user.click(screen.getByRole('button'));
     expect(screen.getByRole('button')).toHaveTextContent('dark');
+    await user.click(screen.getByRole('button'));
+    expect(screen.getByRole('button')).toHaveTextContent('light');
     first.unmount();
 
     mount();
-    expect(screen.getByRole('button')).toHaveTextContent('dark');
+    expect(screen.getByRole('button')).toHaveTextContent('light');
   });
 });

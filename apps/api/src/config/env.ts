@@ -31,6 +31,13 @@ const envSchema = z
     EMAIL_FROM: z.string().optional(),
     /** Proxies delante de la API (Railway: 1). 0 = usar la IP de la conexión. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    /** Subida de imágenes. Van las tres o ninguna; sin ellas, la subida queda apagada. */
+    CLOUDINARY_CLOUD_NAME: z
+      .string()
+      .regex(/^[a-z0-9_-]+$/i, 'solo letras, números, "-" y "_"')
+      .optional(),
+    CLOUDINARY_API_KEY: z.string().optional(),
+    CLOUDINARY_API_SECRET: z.string().min(10, 'parece incompleta').optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.RESEND_API_KEY) {
@@ -47,6 +54,21 @@ const envSchema = z
         message: 'obligatoria si hay RESEND_API_KEY',
       });
     }
+    const cloudinary = [
+      'CLOUDINARY_CLOUD_NAME',
+      'CLOUDINARY_API_KEY',
+      'CLOUDINARY_API_SECRET',
+    ] as const;
+    const set = cloudinary.filter((key) => env[key] !== undefined);
+    if (set.length > 0 && set.length < cloudinary.length) {
+      for (const key of cloudinary.filter((k) => env[k] === undefined)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'van las tres CLOUDINARY_* o ninguna',
+        });
+      }
+    }
   })
   .transform((env) => ({
     nodeEnv: env.NODE_ENV,
@@ -60,6 +82,14 @@ const envSchema = z
     email:
       env.RESEND_API_KEY && env.EMAIL_FROM
         ? { resendApiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM }
+        : undefined,
+    cloudinary:
+      env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET
+        ? {
+            cloudName: env.CLOUDINARY_CLOUD_NAME,
+            apiKey: env.CLOUDINARY_API_KEY,
+            apiSecret: env.CLOUDINARY_API_SECRET,
+          }
         : undefined,
   }));
 

@@ -29,6 +29,8 @@ interface ConfirmDialogProps {
   /** Muestra "no se puede deshacer" aunque `text` diga otra cosa. */
   irreversible?: boolean;
   busy?: boolean;
+  /** `neutral`: confirmación que no destruye nada (botón con el color primario). */
+  tone?: 'danger' | 'neutral';
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -45,11 +47,12 @@ export function ConfirmDialog({
   preview,
   irreversible = confirmLabel === 'Eliminar',
   busy = false,
+  tone = 'danger',
   onClose,
   onConfirm,
 }: ConfirmDialogProps) {
   const theme = useTheme();
-  const error = theme.palette.error.main;
+  const error = tone === 'danger' ? theme.palette.error.main : theme.palette.primary.main;
   const dark = theme.palette.mode === 'dark';
 
   return (
@@ -177,7 +180,7 @@ export function ConfirmDialog({
         <Button
           fullWidth
           variant="contained"
-          color="error"
+          color={tone === 'danger' ? 'error' : 'primary'}
           startIcon={busy ? <CircularProgress size={16} color="inherit" /> : confirmIcon}
           onClick={onConfirm}
           disabled={busy}
@@ -185,10 +188,12 @@ export function ConfirmDialog({
             minHeight: 40,
             borderRadius: '10px',
             fontWeight: 500,
-            color: '#fff',
-            backgroundColor: '#DC2626',
-            '&:hover': { backgroundColor: '#C81E1E' },
-            '&.Mui-disabled': { color: '#fff', opacity: 0.7 },
+            ...(tone === 'danger' && {
+              color: '#fff',
+              backgroundColor: '#DC2626',
+              '&:hover': { backgroundColor: '#C81E1E' },
+              '&.Mui-disabled': { color: '#fff', opacity: 0.7 },
+            }),
           }}
         >
           {busy ? 'Procesando…' : confirmLabel}
