@@ -25,3 +25,4 @@ npm-debug.log*
 
 # Emails de desarrollo (recupero de contraseña sin Resend)
 apps/api/.mail/
+apps/web/src/assets/brand/originals/
