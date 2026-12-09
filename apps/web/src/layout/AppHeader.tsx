@@ -2,7 +2,7 @@ import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
 import { AppBar, Box, IconButton, Toolbar, Tooltip } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import { useSession } from '../session/useSession';
 import { Stack } from '../shared/ui';
 import { useThemeMode } from '../theme/useThemeMode';
@@ -26,8 +26,7 @@ export function AppHeader({ withNav, onOpenNav }: { withNav: boolean; onOpenNav:
           ? { md: `calc(100% - ${DRAWER_WIDTH.md}px)`, lg: `calc(100% - ${DRAWER_WIDTH.lg}px)` }
           : '100%',
         ml: withNav ? px(DRAWER_WIDTH) : 0,
-        backgroundColor: alpha(theme.palette.app.background, isDark ? 0.78 : 0.82),
-        backdropFilter: 'saturate(180%) blur(14px)',
+        backgroundColor: theme.palette.app.background,
         color: theme.palette.app.text,
         borderBottom: `1px solid ${theme.palette.app.borderSoft}`,
       }}
@@ -68,17 +67,13 @@ export function AppHeader({ withNav, onOpenNav }: { withNav: boolean; onOpenNav:
           </Box>
         )}
 
-        <Stack direction="row" alignItems="center" spacing={1} sx={{ ml: 'auto' }}>
+        <Stack direction="row" alignItems="center" spacing={0.5} sx={{ ml: 'auto' }}>
           <HeaderClock />
           <Tooltip title={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} arrow>
             <IconButton
               onClick={toggleThemeMode}
               aria-label={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-              sx={{
-                ...softIconButtonSx(theme),
-                '& svg': { transition: 'transform 0.4s ease' },
-                '&:hover svg': { transform: 'rotate(25deg)' },
-              }}
+              sx={softIconButtonSx(theme)}
             >
               {isDark ? <LightModeRoundedIcon /> : <DarkModeRoundedIcon />}
             </IconButton>

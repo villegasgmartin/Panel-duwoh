@@ -3,7 +3,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 import { PrimaryButton } from './Buttons';
 import { Stack } from './Stack';
-import { getSoftFadeSx, isDark } from './styles';
+import { getSoftFadeSx } from './styles';
 
 interface EmptyStateProps {
   icon: ReactNode;
@@ -23,71 +23,51 @@ export function EmptyState({
   actionIcon,
 }: EmptyStateProps) {
   const theme = useTheme();
-  const c = theme.palette.primary.main;
-  const dark = isDark(theme);
+  const { app } = theme.palette;
 
   return (
     <Card
       elevation={0}
       sx={{
         ...getSoftFadeSx(40),
-        position: 'relative',
-        overflow: 'hidden',
-        borderRadius: '22px',
-        border: `1.5px dashed ${alpha(c, dark ? 0.28 : 0.22)}`,
-        backgroundColor: theme.palette.app.surface,
-        backgroundImage: `radial-gradient(420px 200px at 50% 0%, ${alpha(c, dark ? 0.12 : 0.07)}, transparent 70%)`,
+        borderRadius: '14px',
+        border: `1px dashed ${alpha(app.text, 0.14)}`,
+        backgroundColor: 'transparent',
       }}
     >
       <Stack
         alignItems="center"
-        sx={{
-          px: { xs: 2.5, md: 4 },
-          py: { xs: 4, md: 'clamp(32px, 6vh, 56px)' },
-          textAlign: 'center',
-        }}
+        sx={{ px: { xs: 3, md: 4 }, py: { xs: 5, md: 7 }, textAlign: 'center' }}
       >
         <Box
           sx={{
             mb: 2,
-            width: 64,
-            height: 64,
-            borderRadius: '20px',
+            width: 40,
+            height: 40,
+            borderRadius: '10px',
             display: 'grid',
             placeItems: 'center',
-            color: c,
-            background: `linear-gradient(145deg, ${alpha(c, 0.16)}, ${alpha(c, 0.06)})`,
-            border: `1px solid ${alpha(c, 0.22)}`,
-            boxShadow: `0 0 0 8px ${alpha(c, 0.05)}, 0 0 0 16px ${alpha(c, 0.03)}`,
-            '& svg': { fontSize: 30 },
+            color: app.muted,
+            backgroundColor: app.surfaceSoft,
+            '& svg': { fontSize: 20 },
           }}
         >
           {icon}
         </Box>
 
-        <Typography
-          component="h2"
-          sx={{
-            mt: 1,
-            color: theme.palette.app.text,
-            fontSize: { xs: '1.08rem', md: '1.2rem' },
-            fontWeight: 850,
-            letterSpacing: '-0.3px',
-          }}
-        >
+        <Typography component="h2" sx={{ color: app.text, fontSize: '1rem', fontWeight: 500 }}>
           {title}
         </Typography>
 
         {text && (
           <Typography
             sx={{
-              mt: 0.75,
-              mb: actionLabel ? 2.25 : 0,
-              maxWidth: 460,
-              color: theme.palette.app.secondary,
-              fontSize: '0.88rem',
-              lineHeight: 1.6,
-              fontWeight: 550,
+              mt: 0.5,
+              mb: actionLabel ? 2.5 : 0,
+              maxWidth: 420,
+              color: app.secondary,
+              fontSize: '0.875rem',
+              lineHeight: 1.55,
             }}
           >
             {text}

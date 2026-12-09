@@ -1,12 +1,15 @@
 /**
  * Colores de Duwoh: violeta `#2E1941` y menta `#33FFBB` (de los logos).
- * - Claro: violeta como principal; menta solo en acentos y fondos suaves (sobre blanco no tiene
- *   contraste para texto).
- * - Oscuro: superficies violetas derivadas de `#2E1941` y menta como principal, con texto violeta
- *   oscuro encima.
- * Misma estructura que `palette.app` de CodeDesk; cambian los valores.
+ * Las superficies son grafito casi neutro (apenas teñido de violeta): el color lo llevan el
+ * contenido y el acento, no el chrome.
+ * - Claro: violeta como principal (botón, selección); menta solo en fondos suaves (sobre blanco
+ *   no tiene contraste para texto).
+ * - Oscuro: menta como principal, con texto grafito oscuro encima.
  */
 export const BRAND = { violet: '#2E1941', mint: '#33FFBB' } as const;
+
+/** Fuente mono para dominios, cifras y metadatos (la del sistema, sin descargas). */
+export const MONO_FONT = 'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace';
 
 export interface AppColors {
   primary: string;
@@ -37,60 +40,60 @@ export interface AppColors {
 
 export const lightColors: AppColors = {
   primary: BRAND.violet,
-  primarySoft: 'rgba(46, 25, 65, 0.07)',
+  primarySoft: 'rgba(46, 25, 65, 0.06)',
   onPrimary: '#FFFFFF',
   accent: BRAND.mint,
   accentSoft: 'rgba(51, 255, 187, 0.18)',
 
-  text: '#1A1026',
-  secondary: '#5E5470',
-  muted: '#8E86A0',
+  text: '#18161C',
+  secondary: '#55525C',
+  muted: '#74717A',
 
-  background: '#F6F4FA',
+  background: '#FAFAFA',
   surface: '#FFFFFF',
-  surfaceSoft: '#EFEBF6',
+  surfaceSoft: '#F4F4F5',
 
-  outline: '#E4DEEE',
-  borderSoft: 'rgba(46, 25, 65, 0.10)',
+  outline: '#E6E5E9',
+  borderSoft: 'rgba(24, 22, 28, 0.08)',
 
-  success: '#0F8A5F',
-  successSoft: 'rgba(15, 138, 95, 0.10)',
+  success: '#16A34A',
+  successSoft: 'rgba(22, 163, 74, 0.10)',
   warning: '#B45309',
   warningSoft: 'rgba(180, 83, 9, 0.10)',
   danger: '#DC2626',
   dangerSoft: 'rgba(220, 38, 38, 0.08)',
   info: '#5B3FA0',
-  infoSoft: 'rgba(91, 63, 160, 0.10)',
-  paused: '#6B6480',
-  pausedSoft: 'rgba(107, 100, 128, 0.10)',
+  infoSoft: 'rgba(91, 63, 160, 0.08)',
+  paused: '#6B6873',
+  pausedSoft: 'rgba(107, 104, 115, 0.10)',
 };
 
 export const darkColors: AppColors = {
   primary: BRAND.mint,
-  primarySoft: 'rgba(51, 255, 187, 0.12)',
-  onPrimary: '#1A0F24',
+  primarySoft: 'rgba(51, 255, 187, 0.10)',
+  onPrimary: '#0F0F11',
   accent: BRAND.mint,
-  accentSoft: 'rgba(51, 255, 187, 0.14)',
+  accentSoft: 'rgba(51, 255, 187, 0.12)',
 
-  text: '#F3EEFA',
-  secondary: '#B7A9CC',
-  muted: '#7D6F92',
+  text: '#EDEDEF',
+  secondary: '#A3A1A9',
+  muted: '#86848C',
 
-  background: '#110919',
-  surface: '#1A1025',
-  surfaceSoft: '#241634',
+  background: '#141316',
+  surface: '#1A191D',
+  surfaceSoft: '#232226',
 
-  outline: '#33224A',
-  borderSoft: 'rgba(200, 180, 230, 0.12)',
+  outline: '#2C2B30',
+  borderSoft: 'rgba(237, 237, 239, 0.08)',
 
-  success: '#34D399',
-  successSoft: 'rgba(52, 211, 153, 0.15)',
-  warning: '#FBBF24',
-  warningSoft: 'rgba(251, 191, 36, 0.15)',
-  danger: '#F87171',
-  dangerSoft: 'rgba(248, 113, 113, 0.15)',
-  info: '#B69CFF',
-  infoSoft: 'rgba(182, 156, 255, 0.15)',
-  paused: '#A39BB5',
-  pausedSoft: 'rgba(163, 155, 181, 0.14)',
+  success: '#4CC38A',
+  successSoft: 'rgba(76, 195, 138, 0.14)',
+  warning: '#E5A84B',
+  warningSoft: 'rgba(229, 168, 75, 0.14)',
+  danger: '#E5484D',
+  dangerSoft: 'rgba(229, 72, 77, 0.14)',
+  info: '#B4A3E0',
+  infoSoft: 'rgba(180, 163, 224, 0.12)',
+  paused: '#9A98A0',
+  pausedSoft: 'rgba(154, 152, 160, 0.12)',
 };

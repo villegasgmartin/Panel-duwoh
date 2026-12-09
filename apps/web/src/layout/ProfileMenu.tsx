@@ -11,7 +11,7 @@ import {
   MenuItem,
   Typography,
 } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../session/useSession';
@@ -47,17 +47,17 @@ export function ProfileMenu() {
         aria-label="Abrir menú de perfil"
         aria-haspopup="menu"
         onClick={(event) => setAnchor(event.currentTarget)}
-        sx={{ borderRadius: '50%' }}
+        sx={{ borderRadius: '50%', ml: 0.5 }}
       >
         <Avatar
           sx={{
-            width: 40,
-            height: 40,
-            bgcolor: theme.palette.primary.main,
-            color: theme.palette.primary.contrastText,
-            fontWeight: 900,
-            fontSize: '0.88rem',
-            boxShadow: `0 0 0 2px ${theme.palette.app.surface}, 0 0 0 3.5px ${alpha(theme.palette.app.accent, 0.7)}`,
+            width: 32,
+            height: 32,
+            bgcolor: theme.palette.app.surfaceSoft,
+            color: theme.palette.app.text,
+            border: `1px solid ${theme.palette.app.borderSoft}`,
+            fontWeight: 500,
+            fontSize: '0.75rem',
           }}
         >
           {initialsOf(user.name)}
@@ -75,7 +75,7 @@ export function ProfileMenu() {
         }}
       >
         <Box sx={{ px: 1.5, py: 1 }}>
-          <Typography sx={{ fontWeight: 850, color: theme.palette.app.text }}>
+          <Typography sx={{ fontWeight: 500, color: theme.palette.app.text }}>
             {user.name}
           </Typography>
           <Typography
@@ -89,12 +89,9 @@ export function ProfileMenu() {
           </Typography>
           <Typography
             sx={{
-              mt: 0.4,
-              fontSize: '0.74rem',
-              fontWeight: 800,
+              mt: 0.5,
+              fontSize: '0.75rem',
               color: theme.palette.app.muted,
-              textTransform: 'uppercase',
-              letterSpacing: 0.6,
             }}
           >
             {ROLE_LABELS[user.role]}

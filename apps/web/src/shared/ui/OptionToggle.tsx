@@ -32,7 +32,7 @@ export function OptionToggle<T extends string>({
   return (
     <Box>
       {label && (
-        <Typography sx={{ color: theme.palette.app.text, fontWeight: 900, mb: 1.1 }}>
+        <Typography sx={{ color: theme.palette.app.text, fontWeight: 500, mb: 1.1 }}>
           {label}
         </Typography>
       )}
@@ -48,14 +48,14 @@ export function OptionToggle<T extends string>({
           '& .MuiToggleButtonGroup-grouped': {
             m: 0,
             border: `1px solid ${theme.palette.app.borderSoft} !important`,
-            borderRadius: '16px !important',
+            borderRadius: '10px !important',
           },
           '& .MuiToggleButton-root': {
             minHeight: 74,
             flexDirection: 'column',
             gap: 0.7,
             fontSize: '0.82rem',
-            fontWeight: 900,
+            fontWeight: 500,
             lineHeight: 1.1,
             color: theme.palette.app.secondary,
             backgroundColor: getSoftBackground(theme),

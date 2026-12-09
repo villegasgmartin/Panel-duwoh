@@ -1,8 +1,7 @@
-import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import { Box, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useEffect, useState } from 'react';
-import { Stack } from '../shared/ui';
+import { MONO_FONT } from '../theme/palette';
 import { formatLongDay, formatTime } from '../shared/utils/format';
 
 function useNow(intervalMs = 15_000) {
@@ -33,10 +32,9 @@ export function Greeting({ name }: { name: string }) {
       <Typography
         noWrap
         sx={{
-          fontWeight: 850,
-          fontSize: { xs: '1rem', sm: '1.08rem', md: '1.2rem' },
-          lineHeight: 1.2,
-          letterSpacing: '-0.3px',
+          fontWeight: 500,
+          fontSize: '0.9375rem',
+          lineHeight: 1.3,
         }}
       >
         {greetingFor(now.getHours())}
@@ -45,10 +43,9 @@ export function Greeting({ name }: { name: string }) {
       <Typography
         noWrap
         sx={{
-          color: theme.palette.app.secondary,
-          fontSize: '0.82rem',
-          fontWeight: 600,
-          mt: 0.2,
+          color: theme.palette.app.muted,
+          fontSize: '0.8125rem',
+          lineHeight: 1.3,
           display: { xs: 'none', sm: 'block' },
         }}
       >
@@ -62,23 +59,19 @@ export function HeaderClock() {
   const theme = useTheme();
   const now = useNow();
   return (
-    <Stack
-      direction="row"
-      alignItems="center"
-      spacing={0.8}
+    <Typography
+      component="time"
+      dateTime={now.toISOString()}
       sx={{
-        height: 40,
-        px: 1.5,
-        borderRadius: '12px',
-        border: `1px solid ${theme.palette.app.borderSoft}`,
-        backgroundColor: theme.palette.app.surface,
-        display: { xs: 'none', sm: 'flex' },
+        px: 1,
+        color: theme.palette.app.secondary,
+        fontFamily: MONO_FONT,
+        fontSize: '0.8125rem',
+        fontVariantNumeric: 'tabular-nums',
+        display: { xs: 'none', sm: 'block' },
       }}
     >
-      <AccessTimeRoundedIcon sx={{ fontSize: 18, color: theme.palette.primary.main }} />
-      <Typography sx={{ fontWeight: 800, fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
-        {formatTime(now)}
-      </Typography>
-    </Stack>
+      {formatTime(now)}
+    </Typography>
   );
 }

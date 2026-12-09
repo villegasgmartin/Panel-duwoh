@@ -1,7 +1,7 @@
 import DeleteRoundedIcon from '@mui/icons-material/DeleteRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import { Chip, IconButton, Tooltip, type SxProps, type Theme } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { Stack } from './Stack';
 import { softTint } from './styles';
@@ -14,7 +14,7 @@ interface TintChipProps {
   sx?: SxProps<Theme>;
 }
 
-export function TintChip({ label, icon, color, height = 27, sx }: TintChipProps) {
+export function TintChip({ label, icon, color, height = 24, sx }: TintChipProps) {
   const theme = useTheme();
   const c = color ?? theme.palette.primary.main;
   return (
@@ -25,12 +25,14 @@ export function TintChip({ label, icon, color, height = 27, sx }: TintChipProps)
       sx={[
         {
           height,
-          borderRadius: '999px',
+          borderRadius: '6px',
           color: c,
-          backgroundColor: softTint(theme, c, 0.09, 0.15),
-          border: `1px solid ${alpha(c, 0.18)}`,
-          fontWeight: 850,
-          '& .MuiChip-icon': { color: c, fontSize: 17 },
+          backgroundColor: softTint(theme, c, 0.08, 0.12),
+          border: 'none',
+          fontWeight: 500,
+          fontSize: '0.75rem',
+          '& .MuiChip-label': { px: 1 },
+          '& .MuiChip-icon': { color: c, fontSize: 14, ml: 0.75 },
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
@@ -51,12 +53,12 @@ export function IconAction({
   title,
   color,
   onClick,
-  size = 40,
+  size = 32,
   disabled = false,
   children,
 }: IconActionProps) {
   const theme = useTheme();
-  const c = color ?? theme.palette.primary.main;
+  const { app } = theme.palette;
   return (
     <Tooltip title={title}>
       <span>
@@ -70,9 +72,11 @@ export function IconAction({
           sx={{
             width: size,
             height: size,
-            color: c,
-            backgroundColor: alpha(c, 0.11),
-            '&:hover': { backgroundColor: alpha(c, 0.17) },
+            borderRadius: '8px',
+            color: app.secondary,
+            transition: 'background-color 140ms ease-out, color 140ms ease-out',
+            '& svg': { fontSize: 18 },
+            '&:hover': { backgroundColor: app.surfaceSoft, color: color ?? app.text },
           }}
         >
           {children}
@@ -85,7 +89,7 @@ export function IconAction({
 export function EditDeleteActions({
   onEdit,
   onDelete,
-  size = 40,
+  size = 32,
 }: {
   onEdit: () => void;
   onDelete: () => void;
@@ -93,7 +97,7 @@ export function EditDeleteActions({
 }) {
   const theme = useTheme();
   return (
-    <Stack direction="row" spacing={1}>
+    <Stack direction="row" spacing={0.5}>
       <IconAction title="Editar" onClick={onEdit} size={size}>
         <EditRoundedIcon />
       </IconAction>

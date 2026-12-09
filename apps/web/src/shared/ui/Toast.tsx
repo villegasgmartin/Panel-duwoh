@@ -73,7 +73,7 @@ export function Toast({ toast, onClose }: { toast: ToastState | null; onClose: (
           pl: 1.25,
           pr: 0.75,
           py: 1,
-          borderRadius: '16px',
+          borderRadius: '12px',
           bgcolor: theme.palette.app.surface,
           border: `1px solid ${alpha(color, dark ? 0.35 : 0.25)}`,
           boxShadow: dark
@@ -104,7 +104,7 @@ export function Toast({ toast, onClose }: { toast: ToastState | null; onClose: (
             minWidth: 0,
             color: theme.palette.app.text,
             fontSize: '0.86rem',
-            fontWeight: 700,
+            fontWeight: 500,
             lineHeight: 1.4,
           }}
         >
@@ -126,7 +126,7 @@ export function Toast({ toast, onClose }: { toast: ToastState | null; onClose: (
               py: 0.6,
               borderRadius: '10px',
               fontSize: '0.8rem',
-              fontWeight: 850,
+              fontWeight: 500,
               color: theme.palette.primary.main,
               bgcolor: alpha(theme.palette.primary.main, dark ? 0.16 : 0.1),
               '&:hover': { bgcolor: alpha(theme.palette.primary.main, dark ? 0.26 : 0.18) },
