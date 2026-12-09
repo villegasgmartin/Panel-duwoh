@@ -87,10 +87,10 @@ Lo que falta:
 - **Vercel:** la producción sale de `main`, y los PRs generan previews.
 - Ningún deploy se dispara a mano desde una máquina local.
 
-**Vercel no se toca, salvo una cosa.** `vercel.json` ya está. Solo se agrega `ignoreCommand`, para no rebuildear el front cuando el cambio es solo de la API o de specs:
+**Vercel no se toca, salvo una cosa.** `vercel.json` ya está. Solo se agrega `ignoreCommand`, para no rebuildear el front cuando el cambio es solo de la API o de specs. Compara contra el último deploy exitoso (`VERCEL_GIT_PREVIOUS_SHA`), no contra el commit anterior: con merges, `HEAD^` no refleja lo que cambió desde el último deploy. Si no hay deploy previo o ese commit no está en el clon, construye:
 
 ```
-git diff --quiet HEAD^ HEAD -- apps/web packages/shared package-lock.json vercel.json
+[ -n "$VERCEL_GIT_PREVIOUS_SHA" ] && git cat-file -e "$VERCEL_GIT_PREVIOUS_SHA^{commit}" 2>/dev/null && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- apps/web packages/shared package.json package-lock.json vercel.json
 ```
 
 **Primer admin.** El seed es idempotente y no pisa contraseñas (spec 003). Se corre una sola vez:
