@@ -1,9 +1,16 @@
-// Placeholder del PR 1. Tema, layout, rutas y login de CodeDesk llegan en el PR 6 (feat(web): base).
+import { BrowserRouter } from 'react-router-dom';
+import { AppRoutes } from './app/AppRoutes';
+import { SessionProvider } from './session/SessionProvider';
+import { ThemeModeProvider } from './theme/ThemeModeProvider';
+
 export function App() {
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 32 }}>
-      <h1>Panel Duwoh</h1>
-      <p>Monorepo listo. La app se construye en los próximos PRs.</p>
-    </main>
+    <ThemeModeProvider>
+      <SessionProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </SessionProvider>
+    </ThemeModeProvider>
   );
 }

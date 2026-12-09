@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { defaultClientConditions, defineConfig } from 'vite';
 
@@ -8,4 +9,11 @@ export default defineConfig({
   // Un único .env en la raíz del monorepo. Solo las variables VITE_* llegan al navegador.
   envDir: '../..',
   server: { port: 5173, strictPort: true },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    // Los tests no dependen del .env local.
+    env: { VITE_API_URL: 'http://api.test' },
+    testTimeout: 15_000,
+  },
 });

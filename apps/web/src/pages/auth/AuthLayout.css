@@ -1,0 +1,123 @@
+/* Fondo y animaciones de las pantallas de acceso (siempre en oscuro). */
+.auth-bg {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(51, 255, 187, 0.1), transparent 60%),
+    linear-gradient(180deg, #0d0614 0%, #160b22 55%, #0d0614 100%);
+}
+
+.auth-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(200, 180, 230, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(200, 180, 230, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 100%);
+}
+
+.auth-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(90px);
+  will-change: transform;
+}
+
+.auth-orb--violet {
+  width: 560px;
+  height: 560px;
+  top: -160px;
+  left: -140px;
+  background: #5b2f86;
+  opacity: 0.55;
+  animation: auth-drift-a 22s ease-in-out infinite alternate;
+}
+
+.auth-orb--mint {
+  width: 420px;
+  height: 420px;
+  bottom: -180px;
+  right: -100px;
+  background: #33ffbb;
+  opacity: 0.16;
+  animation: auth-drift-b 26s ease-in-out infinite alternate;
+}
+
+.auth-orb--deep {
+  width: 360px;
+  height: 360px;
+  top: 38%;
+  left: 46%;
+  background: #2e1941;
+  opacity: 0.6;
+  animation: auth-drift-c 30s ease-in-out infinite alternate;
+}
+
+@keyframes auth-drift-a {
+  to {
+    transform: translate(120px, 80px) scale(1.12);
+  }
+}
+@keyframes auth-drift-b {
+  to {
+    transform: translate(-140px, -60px) scale(1.18);
+  }
+}
+@keyframes auth-drift-c {
+  to {
+    transform: translate(-120px, 70px) scale(0.9);
+  }
+}
+
+.auth-rise {
+  opacity: 0;
+  animation: auth-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  transition: left 650ms ease;
+}
+
+.auth-shine:hover::after {
+  left: 130%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-orb {
+    animation: none;
+  }
+  .auth-rise {
+    animation-duration: 1ms;
+  }
+  .auth-shine::after {
+    display: none;
+  }
+}
