@@ -10,7 +10,7 @@ adr: docs/adr/0001-backend-propio-postgres.md
 
 ## Objetivo
 
-Construir desde cero la base del Panel Duwoh: **monorepo en TypeScript, API propia con Postgres, autenticación propia (email/contraseña y Google), usuarios con roles y permisos por proyecto, y los primeros recursos: clientes, proyectos y tareas.**
+Construir desde cero la base del Panel Duwoh: **monorepo en TypeScript, API propia con Postgres, autenticación propia (email/contraseña; Google en pausa, ver spec 004), usuarios con roles y permisos por proyecto, y los primeros recursos: clientes, proyectos y tareas.**
 
 Esta fase no incluye módulos de negocio (finanzas, leads, tickets, SEO). Deja la base para que cada uno sea una spec independiente.
 
@@ -83,6 +83,7 @@ panel-duwoh/
 
 - Email + contraseña.
 - **Google** (OAuth 2.0 / OpenID Connect). Solo entra si el email de Google corresponde a un usuario **ya registrado y activo**. No hay registro abierto: los usuarios los crea un admin.
+  - **En pausa** ([spec 004](../004-api-google/spec.md)): por ahora solo email y contraseña. Se retoma como feature futura.
 
 **Contraseñas**
 
@@ -137,7 +138,7 @@ Respuestas de error con forma `{ error: { code, message } }`. Todas las rutas re
 | Método y ruta | Permiso | Descripción |
 | --- | --- | --- |
 | `POST /auth/login` | Público | Email + contraseña |
-| `GET /auth/google` · `GET /auth/google/callback` | Público | Login con Google |
+| `GET /auth/google` · `GET /auth/google/callback` | Público | Login con Google (en pausa, spec 004) |
 | `POST /auth/refresh` | Cookie de refresh | Rota tokens |
 | `POST /auth/logout` | Sesión | Revoca la sesión actual |
 | `POST /auth/forgot-password` · `POST /auth/reset-password` | Público | Recupero de contraseña |
@@ -158,7 +159,7 @@ Respuestas de error con forma `{ error: { code, message } }`. Todas las rutas re
 - **Capa de datos separada:** `src/api/` con un cliente HTTP (cookies, refresh automático ante 401, redirección a login si la sesión venció) y un módulo por recurso. Los componentes no llaman a `fetch` directamente.
 - **Rutas por sección:** `/login`, `/recuperar`, `/restablecer/:token`, `/`, `/clientes`, `/clientes/:id`, `/proyectos`, `/proyectos/:id`, `/tareas`, `/usuarios`.
 - Pantallas de esta fase:
-  - **Login** con email/contraseña y botón "Ingresar con Google", más recupero de contraseña.
+  - **Login** con email/contraseña, más recupero de contraseña. Sin botón "Ingresar con Google" mientras la spec 004 esté en pausa.
   - **Usuarios** (solo admin): alta, rol, activar/desactivar, proyectos asignados.
   - **Clientes:** listado con filtros por estado, tipo de mantenimiento y responsable; ficha con dominios y fichas de Google.
   - **Proyectos:** listado y detalle con miembros y tareas.
@@ -171,7 +172,7 @@ Respuestas de error con forma `{ error: { code, message } }`. Todas las rutas re
 - `AGENTS.md`: stack, comandos, convenciones y reglas fijas ("permisos siempre en la API", "nunca credenciales en el código", "nunca commitear `.env`").
 - Lint (ESLint u Oxlint) y `typecheck` sin errores en todo el monorepo.
 - Tests con Vitest, corriendo en local contra Postgres de Docker. Mínimos exigidos:
-  - **Auth:** hash Argon2id; login correcto e incorrecto; sesión expira a las 8 h; rotación de refresh token; reuso detectado revoca sesiones; token de recupero expira a los 15 min y es de un solo uso; límite de intentos; Google con email no registrado es rechazado.
+  - **Auth:** hash Argon2id; login correcto e incorrecto; sesión expira a las 8 h; rotación de refresh token; reuso detectado revoca sesiones; token de recupero expira a los 15 min y es de un solo uso; límite de intentos. (Google con email no registrado es rechazado: spec 004, en pausa.)
   - **Permisos:** un `member` no puede leer ni modificar proyectos, tareas ni clientes fuera de sus proyectos (un test por endpoint de la tabla del punto 5).
   - Usuario desactivado no accede a ningún endpoint.
 
@@ -189,7 +190,7 @@ Respuestas de error con forma `{ error: { code, message } }`. Todas las rutas re
 - [ ] El monorepo tiene la estructura del punto 1 y `npm run dev` levanta web, API y Postgres en local.
 - [ ] No queda ninguna dependencia ni llamada a Firebase.
 - [ ] Ninguna credencial en el código; la API no arranca si falta una variable de entorno y dice cuál.
-- [ ] Login con email/contraseña y con Google funcionan; Google rechaza emails no registrados.
+- [ ] Login con email/contraseña funciona. (Login con Google: spec 004, en pausa.)
 - [ ] La sesión vence a las 8 horas aunque haya actividad.
 - [ ] El recupero de contraseña funciona por email y el enlace vence a los 15 minutos.
 - [ ] Martin y Ema (admin) ven todos los clientes, proyectos y tareas.
@@ -213,13 +214,14 @@ Registradas acá para que no se pierdan; se desarrollan en su spec.
   - Importación del Excel `PAGOS_2026.xlsx` (Clientes, Mantenimiento, Ingresos, Egresos).
 - **SEO:** sección propia para Brenda, con tickets separados de los de desarrollo.
 - **Clientes en el panel:** objetivo a futuro, no prioritario.
+- **Login con Google:** en pausa desde el 2026-12-09. La spec 004 está escrita y se retoma más adelante. Hasta entonces, solo email y contraseña, y el front no muestra el botón de Google.
 
 ## División en PRs
 
 1. `chore: monorepo` — estructura, workspaces, TypeScript strict, lint, Docker Compose, `.env.example`, `AGENTS.md`.
 2. `feat(api): base` — Fastify, Drizzle, validación de entorno, `/health`, tabla `users`, seed de admins.
 3. `feat(api): auth` — login, sesiones con refresh rotativo y máximo de 8 h, logout, recupero de contraseña, límite de intentos. Tests de auth.
-4. `feat(api): google` — login con Google para usuarios registrados. Tests.
+4. ~~`feat(api): google` — login con Google para usuarios registrados. Tests.~~ **En pausa** ([spec 004](../004-api-google/spec.md)): feature futura. Se sigue con el PR 5.
 5. `feat(api): usuarios, clientes, proyectos y tareas` — tablas, endpoints y tests de permisos.
 6. `feat(web): base` — app TS con tema y componentes de CodeDesk, capa de datos, rutas, login y recupero.
 7. `feat(web): secciones` — usuarios, clientes, proyectos y tareas; menú según rol.
