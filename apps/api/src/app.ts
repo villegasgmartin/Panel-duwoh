@@ -5,6 +5,7 @@ import Fastify, { type FastifyServerOptions } from 'fastify';
 import { registerAuth } from './auth/plugin.js';
 import type { AppConfig } from './config/env.js';
 import type { Database } from './db/client.js';
+import { createBackgroundTasks } from './lib/background.js';
 import { LOCAL_MAIL_DIR, createFileMailer, createResendMailer, type Mailer } from './lib/mailer.js';
 import { systemClock, type Clock } from './lib/tokens.js';
 import { registerErrorHandling } from './plugins/errors.js';
@@ -71,6 +72,11 @@ export async function buildApp(deps: AppDeps) {
           app.log.info(`email guardado en apps/api/.mail/${file}`),
         ));
 
+  const background = createBackgroundTasks();
+  app.decorate('background', background);
+  // El cierre ordenado espera a que terminen los emails pendientes.
+  app.addHook('onClose', () => background.idle());
+
   registerErrorHandling(app);
   await app.register(helmet);
   await app.register(cors, { origin: [config.webOrigin], credentials: true });
@@ -78,7 +84,7 @@ export async function buildApp(deps: AppDeps) {
   const authenticate = registerAuth(app, { config, db, clock });
 
   healthRoutes(app, deps.pingDb);
-  const routeDeps = { config, db, clock, mailer, authenticate };
+  const routeDeps = { config, db, clock, mailer, background, authenticate };
   authRoutes(app, routeDeps);
   meRoutes(app, routeDeps);
 

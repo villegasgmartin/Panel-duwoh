@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Resend } from 'resend';
@@ -35,9 +36,11 @@ export function createFileMailer(dir: string, onSaved: (file: string) => void): 
   return {
     async send(message) {
       await mkdir(dir, { recursive: true });
-      const file = `${new Date().toISOString().replaceAll(':', '-')}.txt`;
+      // Sufijo aleatorio: dos emails en el mismo milisegundo no se pisan.
+      const stamp = new Date().toISOString().replaceAll(':', '-');
+      const file = `${stamp}-${randomBytes(4).toString('hex')}.txt`;
       const content = `Para: ${message.to}\nAsunto: ${message.subject}\n\n${message.text}\n`;
-      await writeFile(`${dir}${file}`, content, { mode: 0o600 });
+      await writeFile(`${dir}${file}`, content, { mode: 0o600, flag: 'wx' });
       onSaved(file);
     },
   };

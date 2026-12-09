@@ -20,12 +20,7 @@ import {
   issueResetToken,
   resetPasswordEmail,
 } from '../auth/password-reset.js';
-import {
-  rateLimitKey,
-  recordAttempt,
-  retryAfterSeconds,
-  type RateLimitedAction,
-} from '../auth/rate-limit.js';
+import { rateLimitKey, releaseAttempt, reserveOrThrow } from '../auth/rate-limit.js';
 import {
   REFRESH_GRACE_MS,
   createSession,
@@ -47,24 +42,9 @@ let dummyHash: Promise<string> | undefined;
 const getDummyHash = () => (dummyHash ??= hashPassword(randomToken()));
 
 export function authRoutes(app: FastifyInstance, deps: RouteDeps): void {
-  const { config, db, clock, mailer } = deps;
-
-  async function enforceRateLimit(
-    reply: FastifyReply,
-    action: RateLimitedAction,
-    keyHash: string,
-    now: Date,
-  ) {
-    const wait = await retryAfterSeconds(db, action, keyHash, now);
-    if (wait !== null) {
-      void reply.header('retry-after', String(wait));
-      throw new AppError(
-        429,
-        AUTH_ERRORS.RATE_LIMITED,
-        'Demasiados intentos. Probá de nuevo en unos minutos.',
-      );
-    }
-  }
+  const { config, db, clock, mailer, background } = deps;
+  const retryAfter = (reply: FastifyReply) => (seconds: number) =>
+    void reply.header('retry-after', String(seconds));
 
   async function issueSessionCookies(
     reply: FastifyReply,
@@ -94,8 +74,14 @@ export function authRoutes(app: FastifyInstance, deps: RouteDeps): void {
   app.post('/auth/login', async (request, reply): Promise<AuthUserResponse> => {
     const { email, password } = parseBody(loginRequestSchema, request.body);
     const now = clock();
-    const key = rateLimitKey(request.ip, email);
-    await enforceRateLimit(reply, 'login', key, now);
+    // Se reserva el intento antes de verificar (ver reserveAttempt): cuenta aunque haya cien en paralelo.
+    const attemptId = await reserveOrThrow(
+      db,
+      'login',
+      rateLimitKey(request.ip, email),
+      now,
+      retryAfter(reply),
+    );
 
     const [user] = await db.select().from(users).where(eq(users.email, email));
     const valid = user?.passwordHash
@@ -103,9 +89,10 @@ export function authRoutes(app: FastifyInstance, deps: RouteDeps): void {
       : await verifyPassword(await getDummyHash(), password).then(() => false);
 
     if (!user || !valid || !user.isActive) {
-      await recordAttempt(db, 'login', key, now);
       throw new AppError(401, AUTH_ERRORS.INVALID_CREDENTIALS, 'Email o contraseña incorrectos.');
     }
+    // Los logins correctos no cuentan para el límite.
+    await releaseAttempt(db, attemptId);
 
     const { session, refreshToken } = await createSession(db, user.id, now, {
       userAgent: request.headers['user-agent'],
@@ -145,19 +132,21 @@ export function authRoutes(app: FastifyInstance, deps: RouteDeps): void {
       throw new AppError(401, AUTH_ERRORS.SESSION_STALE, 'La sesión se renovó en otra pestaña.');
     }
 
-    const withinGrace =
+    const reusedPrevious =
       presented === session.previousRefreshTokenHash &&
       session.rotatedAt !== null &&
-      now.getTime() - session.rotatedAt.getTime() < REFRESH_GRACE_MS;
-    if (withinGrace) {
-      // Sin borrar cookies: la otra respuesta ya dejó las nuevas.
-      throw new AppError(401, AUTH_ERRORS.SESSION_STALE, 'La sesión se renovó en otra pestaña.');
+      now.getTime() - session.rotatedAt.getTime() >= REFRESH_GRACE_MS;
+    if (reusedPrevious) {
+      // El token anterior volvió pasada la gracia: posible robo. Se cierran todas las sesiones.
+      await revokeAllSessions(db, session.userId, now);
+      request.log.warn({ userId: session.userId }, 'reuso de refresh token: sesiones revocadas');
+      unauthenticated(reply, AUTH_ERRORS.SESSION_REVOKED, 'Por seguridad se cerró la sesión.');
     }
 
-    // Token viejo usado de nuevo: posible robo. Se cierran todas las sesiones del usuario.
-    await revokeAllSessions(db, session.userId, now);
-    request.log.warn({ userId: session.userId }, 'reuso de refresh token: sesiones revocadas');
-    unauthenticated(reply, AUTH_ERRORS.SESSION_REVOKED, 'Por seguridad se cerró la sesión.');
+    // El anterior dentro de la gracia (dos pestañas a la vez), uno de dos o más rotaciones atrás
+    // (varias pestañas) o un secreto inventado: no alcanza para afirmar un robo. 401 sin revocar y
+    // sin borrar cookies, porque otra respuesta ya pudo dejar las nuevas.
+    throw new AppError(401, AUTH_ERRORS.SESSION_STALE, 'La sesión se renovó en otra pestaña.');
   });
 
   app.post('/auth/logout', async (request, reply) => {
@@ -187,9 +176,13 @@ export function authRoutes(app: FastifyInstance, deps: RouteDeps): void {
   app.post('/auth/forgot-password', async (request, reply) => {
     const { email } = parseBody(forgotPasswordRequestSchema, request.body);
     const now = clock();
-    const key = rateLimitKey(request.ip, email);
-    await enforceRateLimit(reply, 'forgot_password', key, now);
-    await recordAttempt(db, 'forgot_password', key, now);
+    await reserveOrThrow(
+      db,
+      'forgot_password',
+      rateLimitKey(request.ip, email),
+      now,
+      retryAfter(reply),
+    );
 
     // Las cuentas de Google no tienen contraseña: no se les manda nada.
     const [user] = await db
@@ -198,15 +191,20 @@ export function authRoutes(app: FastifyInstance, deps: RouteDeps): void {
       .where(and(eq(users.email, email), eq(users.isActive, true), isNotNull(users.passwordHash)));
 
     if (user) {
-      const token = await issueResetToken(db, user.id, now);
-      const link = `${config.webOrigin}/restablecer/${token}`;
-      // Sin esperar al proveedor: el tiempo de respuesta no revela si la cuenta existe.
-      mailer.send(resetPasswordEmail(user.email, user.name, link)).catch((error: unknown) => {
-        request.log.error(
-          { reason: error instanceof Error ? error.message : 'desconocido' },
-          'no se pudo enviar el email de recupero',
-        );
-      });
+      // Crear el token y mandar el email van después de responder: así el tiempo de respuesta es
+      // el mismo exista o no la cuenta.
+      background.run(
+        async () => {
+          const token = await issueResetToken(db, user.id, now);
+          const link = `${config.webOrigin}/restablecer/${token}`;
+          await mailer.send(resetPasswordEmail(user.email, user.name, link));
+        },
+        (error) =>
+          request.log.error(
+            { reason: error instanceof Error ? error.message : 'desconocido' },
+            'no se pudo enviar el email de recupero',
+          ),
+      );
     }
     return reply.code(202).send();
   });

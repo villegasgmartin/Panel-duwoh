@@ -1,5 +1,5 @@
 {
-  "id": "760c80d0-1a0f-40cc-a39d-dec01f9f6295",
+  "id": "f3320c15-6f7e-4219-abcc-d5b1922d05ea",
   "prevId": "8606a1e3-0399-4e50-a0c6-e74e2101af4a",
   "version": "7",
   "dialect": "postgresql",
@@ -170,6 +170,21 @@
               "asc": true,
               "nulls": "last"
             },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auth_rate_limits_created_at_idx": {
+          "name": "auth_rate_limits_created_at_idx",
+          "columns": [
             {
               "expression": "created_at",
               "isExpression": false,
@@ -412,7 +427,7 @@
     "public.auth_action": {
       "name": "auth_action",
       "schema": "public",
-      "values": ["login", "forgot_password"]
+      "values": ["login", "forgot_password", "change_password"]
     }
   },
   "schemas": {},

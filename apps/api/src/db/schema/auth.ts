@@ -57,9 +57,9 @@ export const passwordResetTokens = pgTable(
   ],
 );
 
-export const authAction = pgEnum('auth_action', ['login', 'forgot_password']);
+export const authAction = pgEnum('auth_action', ['login', 'forgot_password', 'change_password']);
 
-/** Intentos para el límite de login y recupero. La clave es SHA-256 de `ip|email`. */
+/** Intentos para el límite de login, recupero y cambio de contraseña. La clave es un SHA-256. */
 export const authRateLimits = pgTable(
   'auth_rate_limits',
   {
@@ -68,7 +68,11 @@ export const authRateLimits = pgTable(
     keyHash: text('key_hash').notNull(),
     createdAt: timestamptz('created_at').notNull(),
   },
-  (t) => [index('auth_rate_limits_lookup_idx').on(t.action, t.keyHash, t.createdAt)],
+  (t) => [
+    index('auth_rate_limits_lookup_idx').on(t.action, t.keyHash, t.createdAt),
+    // Para la limpieza de lo viejo (filtra solo por fecha).
+    index('auth_rate_limits_created_at_idx').on(t.createdAt),
+  ],
 );
 
 export type Session = typeof sessions.$inferSelect;

@@ -1,4 +1,4 @@
-CREATE TYPE "public"."auth_action" AS ENUM('login', 'forgot_password');--> statement-breakpoint
+CREATE TYPE "public"."auth_action" AS ENUM('login', 'forgot_password', 'change_password');--> statement-breakpoint
 CREATE TABLE "auth_rate_limits" (
 	"id" bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "auth_rate_limits_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1),
 	"action" "auth_action" NOT NULL,
@@ -32,6 +32,7 @@ CREATE TABLE "sessions" (
 ALTER TABLE "password_reset_tokens" ADD CONSTRAINT "password_reset_tokens_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "auth_rate_limits_lookup_idx" ON "auth_rate_limits" USING btree ("action","key_hash","created_at");--> statement-breakpoint
+CREATE INDEX "auth_rate_limits_created_at_idx" ON "auth_rate_limits" USING btree ("created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "password_reset_tokens_token_hash_unique" ON "password_reset_tokens" USING btree ("token_hash");--> statement-breakpoint
 CREATE INDEX "password_reset_tokens_user_id_idx" ON "password_reset_tokens" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "sessions_refresh_token_hash_unique" ON "sessions" USING btree ("refresh_token_hash");--> statement-breakpoint
