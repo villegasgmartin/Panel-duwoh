@@ -11,7 +11,9 @@
     "test": "vitest run",
     "db:generate": "npm run build --prefix ../../packages/shared && drizzle-kit generate",
     "db:migrate": "tsx --conditions=@duwoh/source --env-file-if-exists=../../.env src/scripts/migrate.ts",
-    "db:seed": "tsx --conditions=@duwoh/source --env-file-if-exists=../../.env src/scripts/seed.ts"
+    "db:migrate:prod": "node --env-file-if-exists=../../.env dist/scripts/migrate.js",
+    "db:seed": "tsx --conditions=@duwoh/source --env-file-if-exists=../../.env src/scripts/seed.ts",
+    "db:seed:prod": "node --env-file-if-exists=../../.env dist/scripts/seed.js"
   },
   "dependencies": {
     "@duwoh/shared": "*",
