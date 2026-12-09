@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { assertStrongPassword } from '../auth/password-policy.js';
 import { requireAuth } from '../auth/plugin.js';
+import { rateLimitKey, releaseAttempt, reserveOrThrow } from '../auth/rate-limit.js';
 import { revokeAllSessions } from '../auth/sessions.js';
 import { users } from '../db/schema/index.js';
 import { AppError } from '../lib/errors.js';
@@ -29,12 +30,22 @@ export function meRoutes(app: FastifyInstance, deps: RouteDeps): void {
         'Tu cuenta entra con Google: no tiene contraseña para cambiar.',
       );
     }
+    const now = clock();
+    // Mismo límite que el login (5 cada 15 min), por usuario: una sesión robada no sirve para
+    // adivinar la contraseña actual.
+    const attemptId = await reserveOrThrow(
+      db,
+      'change_password',
+      rateLimitKey('user', user.id),
+      now,
+      (seconds) => void reply.header('retry-after', String(seconds)),
+    );
     if (!(await verifyPassword(user.passwordHash, currentPassword))) {
       throw new AppError(400, AUTH_ERRORS.INVALID_CREDENTIALS, 'La contraseña actual no coincide.');
     }
+    await releaseAttempt(db, attemptId);
     assertStrongPassword(newPassword, [user.email, user.name]);
 
-    const now = clock();
     const passwordHash = await hashPassword(newPassword);
     await db.transaction(async (tx) => {
       await tx.update(users).set({ passwordHash }).where(eq(users.id, user.id));

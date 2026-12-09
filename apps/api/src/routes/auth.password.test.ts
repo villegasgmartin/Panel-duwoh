@@ -25,8 +25,17 @@ async function setup() {
   return { app, time, mail };
 }
 
-const forgot = (app: App, email: string) =>
-  app.inject({ method: 'POST', url: '/auth/forgot-password', headers: ORIGIN, payload: { email } });
+/** Pide el recupero y espera el trabajo en segundo plano (token + email). */
+async function forgot(app: App, email: string) {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/forgot-password',
+    headers: ORIGIN,
+    payload: { email },
+  });
+  await app.background.idle();
+  return res;
+}
 
 const reset = (app: App, token: string, password = OTHER_STRONG_PASSWORD) =>
   app.inject({
@@ -66,6 +75,37 @@ describe('POST /auth/forgot-password', () => {
       expect(res.body).toBe(reference.body);
     }
     expect(mail.sent).toHaveLength(0);
+  });
+});
+
+describe('tiempo de respuesta del recupero', () => {
+  it('responde sin esperar a crear el token ni a mandar el email', async () => {
+    await createUser(database.db);
+    let release = () => {};
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sent: string[] = [];
+    const app = await buildTestApp({
+      db: database.db,
+      mailer: {
+        send: async (message) => {
+          await blocked;
+          sent.push(message.to);
+        },
+      },
+    });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/forgot-password',
+      headers: ORIGIN,
+      payload: { email: 'martin@duwoh.test' },
+    });
+    expect(res.statusCode).toBe(202);
+    expect(sent).toHaveLength(0);
+    release();
+    await app.background.idle();
+    expect(sent).toEqual(['martin@duwoh.test']);
   });
 });
 
@@ -194,6 +234,19 @@ describe('PATCH /me/password', () => {
     const res = await change(app, cookies, STRONG_PASSWORD, OTHER_STRONG_PASSWORD);
     expect(res.statusCode).toBe(400);
     expect(res.json().error.code).toBe('GOOGLE_ACCOUNT');
+  });
+
+  it('al sexto intento con la contraseña actual equivocada en 15 min responde 429', async () => {
+    await createUser(database.db);
+    const { app } = await setup();
+    const cookies = cookiesOf(await login(app));
+    for (let i = 0; i < 5; i++) {
+      const res = await change(app, cookies, `equivocada-numero-${i}`, OTHER_STRONG_PASSWORD);
+      expect(res.json().error.code).toBe('INVALID_CREDENTIALS');
+    }
+    const blocked = await change(app, cookies, STRONG_PASSWORD, OTHER_STRONG_PASSWORD);
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.json().error.code).toBe('RATE_LIMITED');
   });
 
   it('sin sesión: 401', async () => {

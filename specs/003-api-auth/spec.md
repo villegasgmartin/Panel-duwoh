@@ -79,10 +79,11 @@ Todos los errores salen con forma `{ error: { code, message } }`. Los cuerpos se
   - actualiza `last_used_at`;
   - emite cookies nuevas.
 - **Nunca** extiende `expires_at`: a las 8 h del login hay que volver a entrar.
-- **Reuso:** si el token coincide con un hash anterior fuera de la ventana de gracia, se asume robo:
+- **Reuso:** si el token coincide con `previous_refresh_token_hash` y la rotación fue hace 30 s o más, se asume robo:
   - se revocan **todas** las sesiones del usuario;
   - responde `401 SESSION_REVOKED`.
 - **Ventana de gracia de 30 s:** si el token coincide con `previous_refresh_token_hash` y la rotación fue hace menos de 30 s, responde `401 SESSION_STALE` **sin revocar**. Cubre el caso de dos pestañas que refrescan a la vez: la que pierde vuelve a intentar con la cookie nueva.
+- **Ni el vigente ni el anterior** (un token de dos o más rotaciones atrás, que llega cuando varias pestañas refrescan juntas, o un secreto inventado): `401 SESSION_STALE` **sin revocar y sin borrar cookies**. No alcanza para afirmar un robo, y revocar acá dejaría que cualquiera con un id de sesión cierre todas las sesiones de otro.
 - Si la sesión venció, está revocada o el usuario está inactivo: `401` y borra las cookies.
 
 **Logout (`POST /auth/logout`)**
@@ -93,6 +94,7 @@ Todos los errores salen con forma `{ error: { code, message } }`. Los cuerpos se
 **Cambio de contraseña (`PATCH /me/password`, cuerpo `{ currentPassword, newPassword }`)**
 
 - Exige la contraseña actual. Si es una cuenta de Google (ver abajo), responde `400 GOOGLE_ACCOUNT`.
+- Límite: 5 intentos con la contraseña actual equivocada cada 15 min por usuario (ver punto 4).
 - La nueva tiene que cumplir la política (`passwordSchema` + `checkPasswordStrength` con email y nombre como datos del usuario). Si no, `400 WEAK_PASSWORD` con los problemas.
 - Revoca las **demás** sesiones del usuario y mantiene la actual.
 
@@ -113,7 +115,8 @@ Todos los errores salen con forma `{ error: { code, message } }`. Los cuerpos se
   - invalida sus tokens anteriores sin usar;
   - crea uno nuevo (32 bytes aleatorios, guardado con SHA-256, `expires_at` = ahora + 15 min);
   - manda un email con el enlace `${WEB_ORIGIN}/restablecer/<token>`.
-- El email se manda **sin esperar** la respuesta de Resend, para que el tiempo de respuesta no revele si la cuenta existe. Si Resend falla, se loguea el error, nunca el token.
+- **Después de responder** (en segundo plano) se crea el token y se manda el email. Así el tiempo de respuesta es el mismo exista o no la cuenta: antes de responder solo corren el límite de intentos y la búsqueda del usuario, iguales en los dos casos.
+- Si Resend falla, se loguea el error, nunca el token. El cierre ordenado del servidor espera a que terminen los envíos pendientes.
 
 **Restablecer (`POST /auth/reset-password`, cuerpo `{ token, password }`)**
 
@@ -140,10 +143,12 @@ Todos los errores salen con forma `{ error: { code, message } }`. Los cuerpos se
 
 - **Login:** máximo 5 intentos **fallidos** cada 15 min por IP + email.
 - **Pedido de recupero:** máximo 5 pedidos cada 15 min por IP + email.
-- Superado el límite: `429 RATE_LIMITED` con cabecera `Retry-After`. En login se corta **antes** de verificar la contraseña.
+- **Cambio de contraseña:** máximo 5 intentos con la contraseña actual equivocada cada 15 min por usuario.
+- Superado el límite: `429 RATE_LIMITED` con cabecera `Retry-After`, **antes** de verificar ninguna contraseña.
+- **Sin carreras con requests en paralelo:** cada intento se **reserva antes de verificar** (inserta su fila y recién después cuenta las de la ventana, incluida la propia). Si el conteo pasa de 5, borra su reserva y responde `429`. Si el intento sale bien (login o contraseña actual correctos), borra su reserva, porque no cuenta. Contar primero y registrar al final dejaría que cien intentos simultáneos vieran todos menos de 5 fallos.
 - Se guarda en Postgres (tabla `auth_rate_limits`) y no en memoria: sobrevive a un redeploy y se puede testear.
-- La clave se guarda como SHA-256 de `ip|email`, para no guardar IPs ni emails en claro.
-- Al registrar un intento se borran las filas de más de 24 h.
+- La clave se guarda como SHA-256 (`ip|email`, o el id del usuario para el cambio de contraseña), para no guardar IPs ni emails en claro.
+- Con cada intento permitido se borran las filas de más de 24 h, usando el índice por `created_at`.
 
 **IP real detrás del proxy.** Hoy `trustProxy: true` toma la primera IP de `X-Forwarded-For`, y esa la puede inventar el cliente. Así se podría saltar el límite cambiando la cabecera en cada intento. Este PR lo cambia:
 
@@ -190,9 +195,9 @@ Todos los errores salen con forma `{ error: { code, message } }`. Los cuerpos se
 | Columna | Tipo | Notas |
 | --- | --- | --- |
 | `id` | `bigint` identity PK | |
-| `action` | enum `auth_action` (`login`, `forgot_password`) | |
+| `action` | enum `auth_action` (`login`, `forgot_password`, `change_password`) | |
 | `key_hash` | `text` | Índice `(action, key_hash, created_at)` |
-| `created_at` | `timestamptz` | |
+| `created_at` | `timestamptz` | Índice propio, para la limpieza |
 
 Las sesiones y los tokens vencidos no se borran en este PR. La limpieza periódica queda para después: no afecta la seguridad, porque se filtran por fecha.
 
@@ -240,6 +245,7 @@ Las sesiones y los tokens vencidos no se borran en este PR. La limpieza periódi
 - Rota el token: el nuevo sirve y el anterior ya no.
 - **Reuso** de un token rotado (pasada la gracia de 30 s) revoca todas las sesiones del usuario.
 - Dentro de la gracia: `401 SESSION_STALE` sin revocar.
+- Un token de dos rotaciones atrás, o un secreto inventado con un id de sesión real: `401` sin revocar ni borrar cookies.
 
 **Logout**
 - Revoca la sesión: el access token anterior deja de servir enseguida.
@@ -253,17 +259,20 @@ Las sesiones y los tokens vencidos no se borran en este PR. La limpieza periódi
 - Pedir uno nuevo invalida el anterior.
 - Restablecer revoca todas las sesiones abiertas.
 - Rechaza contraseñas débiles.
+- Responde sin esperar a crear el token ni a mandar el email.
 
 **Cambio de contraseña**
 - Exige la contraseña actual.
 - Cuenta de Google: `400 GOOGLE_ACCOUNT`.
 - Revoca las demás sesiones y no la actual.
 - Rechaza contraseñas débiles.
+- Al sexto intento con la contraseña actual equivocada en 15 min: `429`.
 
 **Límite de intentos**
 - Login: 5 fallidos y el sexto da `429` aunque la contraseña sea correcta. Otro email desde la misma IP no está bloqueado.
 - Pasados 15 min vuelve a permitir.
 - Pedido de recupero: lo mismo con 5 pedidos.
+- Con 20 intentos de login o pedidos de recupero **en paralelo**, como mucho 5 pasan.
 - Con `TRUST_PROXY_HOPS=0`, cambiar `X-Forwarded-For` no saltea el límite.
 
 **CSRF**

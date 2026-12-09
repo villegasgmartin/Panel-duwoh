@@ -189,6 +189,33 @@ describe('POST /auth/refresh', () => {
     expect((await me(app, rotated)).statusCode).toBe(200);
   });
 
+  it('un token de dos rotaciones atrás (varias pestañas) da 401 sin revocar nada', async () => {
+    const app = await setup();
+    const t0 = cookiesOf(await login(app));
+    const t1 = { ...t0, ...cookiesOf(await refresh(app, t0)) };
+    const t2 = { ...t1, ...cookiesOf(await refresh(app, t1)) };
+
+    time.advance(60_000);
+    const old = await refresh(app, t0);
+    expect(old.statusCode).toBe(401);
+    expect(old.json().error.code).toBe('SESSION_STALE');
+    expect(old.cookies).toHaveLength(0);
+    expect((await me(app, t2)).statusCode).toBe(200);
+    expect((await refresh(app, t2)).statusCode).toBe(200);
+  });
+
+  it('un secreto inventado con un id de sesión real no revoca nada', async () => {
+    const app = await setup();
+    const cookies = cookiesOf(await login(app));
+    const sessionId = cookies['duwoh_refresh']?.split('.')[0] ?? '';
+    const forged = await refresh(app, {
+      duwoh_refresh: `${sessionId}.secreto-inventado-por-un-atacante-0000`,
+    });
+    expect(forged.statusCode).toBe(401);
+    expect((await me(app, cookies)).statusCode).toBe(200);
+    expect((await refresh(app, cookies)).statusCode).toBe(200);
+  });
+
   it('sin cookie o con un token mal formado: 401', async () => {
     const app = await setup();
     expect((await refresh(app, {})).statusCode).toBe(401);

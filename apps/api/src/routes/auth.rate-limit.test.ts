@@ -43,6 +43,24 @@ describe('límite de intentos de login', () => {
     expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
   });
 
+  it('intentos en paralelo: como mucho 5 llegan a verificar la contraseña', async () => {
+    await createUser(database.db);
+    const { app } = await setup();
+    const results = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => login(app, 'martin@duwoh.test', `paralelo-${i}-x`)),
+    );
+    const checked = results.filter((r) => r.statusCode === 401).length;
+    expect(checked).toBeLessThanOrEqual(5);
+    expect(results.filter((r) => r.statusCode === 429).length).toBe(20 - checked);
+    // Los rechazados no consumen cupo: entre el paralelo y lo que sigue, nunca más de 5 verificaciones.
+    let later = 0;
+    for (let i = 0; i < 10; i++) {
+      if ((await login(app, 'martin@duwoh.test', `despues-${i}-x`)).statusCode === 401) later++;
+    }
+    expect(checked + later).toBe(5);
+    expect((await login(app)).statusCode).toBe(429);
+  });
+
   it('otro email desde la misma IP no está bloqueado', async () => {
     await createUser(database.db);
     await createUser(database.db, { email: 'ema@duwoh.test', name: 'Ema' });
@@ -93,7 +111,26 @@ describe('límite de pedidos de recupero', () => {
       });
     for (let i = 0; i < 5; i++) expect((await forgot()).statusCode).toBe(202);
     expect((await forgot()).statusCode).toBe(429);
+    await app.background.idle();
     expect(mail.sent).toHaveLength(5);
+  });
+
+  it('pedidos en paralelo: como mucho 5 pasan', async () => {
+    await createUser(database.db);
+    const { app, mail } = await setup();
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () =>
+        app.inject({
+          method: 'POST',
+          url: '/auth/forgot-password',
+          headers: ORIGIN,
+          payload: { email: 'martin@duwoh.test' },
+        }),
+      ),
+    );
+    await app.background.idle();
+    expect(results.filter((r) => r.statusCode === 202).length).toBeLessThanOrEqual(5);
+    expect(mail.sent.length).toBeLessThanOrEqual(5);
   });
 });
 
@@ -117,6 +154,7 @@ describe('logs', () => {
       headers: ORIGIN,
       payload: { email: 'martin@duwoh.test' },
     });
+    await app.background.idle();
     const resetToken = mail.lastResetToken();
     await app.inject({
       method: 'POST',
