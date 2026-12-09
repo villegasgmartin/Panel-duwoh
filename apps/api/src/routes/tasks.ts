@@ -18,10 +18,17 @@ import {
   visibleTasks,
 } from '../auth/permissions.js';
 import { requireAuth, type AuthContext } from '../auth/plugin.js';
-import { projects, tasks } from '../db/schema/index.js';
+import { projects, taskAttachments, tasks } from '../db/schema/index.js';
 import { containsPattern } from '../lib/db-errors.js';
 import { parseBody } from '../lib/validation.js';
-import { assertAssignable, loadTasks, topPosition } from '../resources/tasks.js';
+import {
+  assertAssignable,
+  findTask as findTaskIn,
+  loadTasks,
+  topPosition,
+} from '../resources/tasks.js';
+import { recordTaskEvents, userName, type NewTaskEvent } from '../resources/activity.js';
+import { scheduleImageCleanup } from './attachments.js';
 import type { RouteDeps } from './deps.js';
 
 /** Tablero global: agrupadas por proyecto y, dentro de cada uno, por columna y posición. */
@@ -34,22 +41,14 @@ const boardOrder = [
 ];
 
 export function taskRoutes(app: FastifyInstance, deps: RouteDeps): void {
-  const { db, authenticate } = deps;
+  const { db, authenticate, clock } = deps;
   const withSession = { preHandler: [authenticate, requireStaff] };
 
-  /** Tarea puntual. Admin: también de proyectos archivados. Si no está a su alcance, 404. */
-  async function findTask(auth: AuthContext, id: string, action: 'view' | 'edit' | 'delete') {
-    const [row] = await db
-      .select({ id: tasks.id, projectId: tasks.projectId, status: tasks.status })
-      .from(tasks)
-      .innerJoin(projects, eq(projects.id, tasks.projectId))
-      .where(and(eq(tasks.id, id), visibleTasks(db, auth, action, true)));
-    if (!row) throw notFound('La tarea');
-    return row;
-  }
+  const findTask = (auth: AuthContext, id: string, action: 'view' | 'edit' | 'delete') =>
+    findTaskIn(db, auth, id, action);
 
   async function getTask(id: string): Promise<TaskResponse> {
-    const [task] = await loadTasks(db, eq(tasks.id, id), []);
+    const [task] = await loadTasks(db, eq(tasks.id, id), [], clock());
     if (!task) throw notFound('La tarea');
     return { task };
   }
@@ -86,18 +85,19 @@ export function taskRoutes(app: FastifyInstance, deps: RouteDeps): void {
           )
         : undefined,
     );
-    return { tasks: await loadTasks(db, where, boardOrder) };
+    return { tasks: await loadTasks(db, where, boardOrder, clock()) };
   });
 
   app.get('/projects/:id/tasks', withSession, async (request): Promise<TaskListResponse> => {
     const auth = requireAuth(request);
     const projectId = parseId((request.params as { id?: unknown }).id, 'El proyecto');
     await assertProjectAccess(auth, projectId);
-    const list = await loadTasks(db, eq(tasks.projectId, projectId), [
-      asc(tasks.status),
-      asc(tasks.position),
-      desc(tasks.createdAt),
-    ]);
+    const list = await loadTasks(
+      db,
+      eq(tasks.projectId, projectId),
+      [asc(tasks.status), asc(tasks.position), desc(tasks.createdAt)],
+      clock(),
+    );
     return { tasks: list };
   });
 
@@ -121,6 +121,9 @@ export function taskRoutes(app: FastifyInstance, deps: RouteDeps): void {
       })
       .returning({ id: tasks.id });
     if (!created) throw new Error('no se pudo crear la tarea');
+    await recordTaskEvents(db, [
+      { taskId: created.id, actorId: auth.user.id, type: 'created', to: status },
+    ]);
     return reply.code(201).send(await getTask(created.id));
   });
 
@@ -131,12 +134,25 @@ export function taskRoutes(app: FastifyInstance, deps: RouteDeps): void {
 
     await db.transaction(async (tx) => {
       const editable = await tx
-        .select({ id: tasks.id })
+        .select({ id: tasks.id, status: tasks.status })
         .from(tasks)
         .innerJoin(projects, eq(projects.id, tasks.projectId))
         .where(and(inArray(tasks.id, ids), visibleTasks(db, auth, 'edit', isAdmin(auth))));
       // Si alguna no está a su alcance, falla todo el lote.
       if (editable.length !== ids.length) throw notFound('Alguna tarea');
+      const before = new Map(editable.map((row) => [row.id, row.status]));
+      await recordTaskEvents(
+        tx,
+        items
+          .filter((item) => before.get(item.id) !== item.status)
+          .map((item) => ({
+            taskId: item.id,
+            actorId: auth.user.id,
+            type: 'status' as const,
+            from: before.get(item.id) ?? null,
+            to: item.status,
+          })),
+      );
       for (const item of items) {
         await tx
           .update(tasks)
@@ -166,8 +182,30 @@ export function taskRoutes(app: FastifyInstance, deps: RouteDeps): void {
       ...(moved &&
         body.status && { position: await topPosition(db, current.projectId, body.status) }),
     };
+    const events: NewTaskEvent[] = [];
+    if (moved) {
+      events.push({
+        taskId: id,
+        actorId: auth.user.id,
+        type: 'status',
+        from: current.status,
+        to: body.status ?? null,
+      });
+    }
+    if (body.assigneeId !== undefined && body.assigneeId !== current.assigneeId) {
+      events.push({
+        taskId: id,
+        actorId: auth.user.id,
+        type: 'assignee',
+        from: await userName(db, current.assigneeId),
+        to: await userName(db, body.assigneeId),
+      });
+    }
     if (Object.values(changes).some((value) => value !== undefined)) {
-      await db.update(tasks).set(changes).where(eq(tasks.id, id));
+      await db.transaction(async (tx) => {
+        await tx.update(tasks).set(changes).where(eq(tasks.id, id));
+        await recordTaskEvents(tx, events);
+      });
     }
     return getTask(id);
   });
@@ -176,7 +214,17 @@ export function taskRoutes(app: FastifyInstance, deps: RouteDeps): void {
     const auth = requireAuth(request);
     const id = parseId((request.params as { id?: unknown }).id, 'La tarea');
     await findTask(auth, id, 'delete');
+    const images = await db
+      .select({ publicId: taskAttachments.publicId })
+      .from(taskAttachments)
+      .where(eq(taskAttachments.taskId, id));
+    // Comentarios, eventos, imágenes y registros de tiempo se borran con la tarea (cascade).
     await db.delete(tasks).where(eq(tasks.id, id));
+    scheduleImageCleanup(
+      app,
+      deps,
+      images.map((image) => image.publicId),
+    );
     return reply.code(204).send();
   });
 }

@@ -1,7 +1,7 @@
 ---
 id: 005-api-recursos
 autor: martin
-estado: in-progress     # draft → approved → in-progress → done · on-hold = en pausa
+estado: done            # draft → approved → in-progress → done · on-hold = en pausa
 fecha: 2026-12-09
 depende-de: specs/003-api-auth/spec.md
 pr: "feat(api): usuarios, clientes, proyectos y tareas"   # PR 5 de la spec 000

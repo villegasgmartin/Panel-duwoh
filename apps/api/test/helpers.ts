@@ -13,13 +13,14 @@ export const testConfig: AppConfig = {
   jwtAccessSecret: 'secreto-de-tests-con-mas-de-32-caracteres',
   trustProxyHops: 0,
   email: undefined,
+  cloudinary: undefined,
 };
 
 /** Conexión a la base de tests para el archivo actual; vacía las tablas antes de cada test. */
 export function useTestDb() {
   const database = createDb(inject('databaseUrl'));
   beforeEach(async () => {
-    await database.sql`truncate table tasks, project_members, project_viewers, projects, client_domains, client_google_profiles, clients, users, auth_rate_limits restart identity cascade`;
+    await database.sql`truncate table time_entries, task_attachments, task_comments, task_events, tasks, project_members, project_viewers, projects, client_domains, client_google_profiles, clients, users, auth_rate_limits restart identity cascade`;
   });
   afterAll(() => database.close());
   return database;

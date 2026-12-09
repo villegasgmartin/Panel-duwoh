@@ -23,6 +23,7 @@ import {
   TintChip,
   getCardStyles,
 } from '../../shared/ui';
+import { Link as RouterLink } from 'react-router-dom';
 import { MONO_FONT } from '../../theme/palette';
 import { paymentStatus } from './ClientCard';
 import { copyToClipboard, formatDate, normalizeUrl } from '../../shared/utils/format';
@@ -158,11 +159,19 @@ export function ClientInfo({
         <>
           <Block icon={<FolderRoundedIcon />} title="Proyectos">
             {client.projects.length === 0 ? (
-              <Typography sx={{ color: theme.palette.app.secondary }}>Sin proyectos.</Typography>
+              <Typography sx={{ color: theme.palette.app.secondary }}>Sin proyectos</Typography>
             ) : (
               <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ rowGap: 1 }}>
                 {client.projects.map((project) => (
-                  <TintChip key={project.id} label={project.name} icon={<FolderRoundedIcon />} />
+                  <Link
+                    key={project.id}
+                    component={RouterLink}
+                    to={`/proyectos/${project.id}`}
+                    underline="hover"
+                    sx={{ fontSize: '0.875rem', color: theme.palette.app.text }}
+                  >
+                    {project.name}
+                  </Link>
                 ))}
               </Stack>
             )}

@@ -16,7 +16,7 @@
     "typescript/consistent-type-imports": "error",
     "react/react-in-jsx-scope": "off"
   },
-  "ignorePatterns": ["legacy/**", "**/dist/**", "**/coverage/**"],
+  "ignorePatterns": ["**/dist/**", "**/coverage/**"],
   "overrides": [
     {
       "files": ["apps/web/src/**/*.{ts,tsx}"],

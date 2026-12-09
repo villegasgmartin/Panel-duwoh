@@ -51,7 +51,6 @@ Antes de dar un cambio por terminado: `npm run lint && npm run typecheck && npm 
 - Sin `any`. Validar en los bordes (requests, variables de entorno, respuestas externas) con Zod.
 - Base de datos: el schema vive en `apps/api/src/db/schema/`. Todo cambio se hace generando una migración (`db:generate`) y commiteándola. **Nunca** `drizzle-kit push` contra una base compartida o de producción.
 - Tests de la API: corren contra `DATABASE_URL_TEST` (tiene que terminar en `_test`; si no, se niegan a correr) y vacían las tablas entre tests.
-- `legacy/codedesk/` es solo referencia visual de CodeDesk (tema, `shared/ui`, Dashboard y Login). No se edita, no se importa y se elimina al terminar la fase 0.
 
 ## Estructura
 
@@ -62,7 +61,6 @@ packages/shared/   contrato compartido
 specs/             specs por feature (una carpeta por spec)
 docs/adr/          decisiones de arquitectura
 docker/            scripts de inicialización de Postgres local
-legacy/codedesk/   referencia de CodeDesk (temporal)
 ```
 
 ## Paquetes internos (`packages/*`)

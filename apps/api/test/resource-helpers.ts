@@ -1,5 +1,6 @@
 import type { TaskStatus } from '@duwoh/shared';
 import type { App } from '../src/app.js';
+import type { ImageStorage } from '../src/lib/cloudinary.js';
 import type { Database } from '../src/db/client.js';
 import { clientDomains, clients, projectMembers, projects, tasks } from '../src/db/schema/index.js';
 import {
@@ -43,10 +44,15 @@ async function signIn(app: App, email: string) {
 /**
  * Equipo de tests: dos admins (Martin, Ema) y dos members (Brenda, Aure), con sesión iniciada.
  */
-export async function setupTeam(db: Database) {
+export async function setupTeam(db: Database, options: { images?: ImageStorage } = {}) {
   const time = createTestClock();
   const mail = createFakeMailer();
-  const app = await buildTestApp({ db, clock: time.clock, mailer: mail.mailer });
+  const app = await buildTestApp({
+    db,
+    clock: time.clock,
+    mailer: mail.mailer,
+    images: options.images,
+  });
   const users = {
     martin: await createUser(db, { email: 'martin@duwoh.test', name: 'Martin', role: 'admin' }),
     ema: await createUser(db, { email: 'ema@duwoh.test', name: 'Ema', role: 'admin' }),

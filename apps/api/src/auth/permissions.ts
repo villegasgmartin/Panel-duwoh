@@ -16,8 +16,8 @@ import { requireAuth, type AuthContext } from './plugin.js';
 
 export const isAdmin = (auth: AuthContext) => auth.user.role === 'admin';
 
-export const forbidden = () =>
-  new AppError(403, RESOURCE_ERRORS.FORBIDDEN, 'No tenés permiso para esta acción.');
+export const forbidden = (message = 'No tenés permiso para esta acción.') =>
+  new AppError(403, RESOURCE_ERRORS.FORBIDDEN, message);
 
 export const notFound = (what = 'El recurso') =>
   new AppError(404, RESOURCE_ERRORS.NOT_FOUND, `${what} no existe.`);

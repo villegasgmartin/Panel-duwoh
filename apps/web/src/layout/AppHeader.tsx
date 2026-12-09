@@ -6,6 +6,7 @@ import { useTheme } from '@mui/material/styles';
 import { useSession } from '../session/useSession';
 import { Stack } from '../shared/ui';
 import { useThemeMode } from '../theme/useThemeMode';
+import { TimerChip } from '../timer/TimerChip';
 import { BrandLogo } from './BrandLogo';
 import { Greeting, HeaderClock } from './Greeting';
 import { DRAWER_WIDTH, HEADER_HEIGHT, px, softIconButtonSx } from './layoutStyles';
@@ -67,7 +68,8 @@ export function AppHeader({ withNav, onOpenNav }: { withNav: boolean; onOpenNav:
           </Box>
         )}
 
-        <Stack direction="row" alignItems="center" spacing={0.5} sx={{ ml: 'auto' }}>
+        <Stack direction="row" alignItems="center" spacing={0.5} sx={{ ml: 'auto', minWidth: 0 }}>
+          <TimerChip />
           <HeaderClock />
           <Tooltip title={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} arrow>
             <IconButton

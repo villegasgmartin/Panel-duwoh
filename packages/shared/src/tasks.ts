@@ -112,6 +112,10 @@ export const taskSchema = z.object({
   visibleToClient: z.boolean(),
   assignee: refSchema.nullable(),
   createdBy: refSchema,
+  /** Tiempo registrado entre todos, incluido el cronómetro que corre. */
+  trackedSeconds: z.number(),
+  commentCount: z.number(),
+  attachmentCount: z.number(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });

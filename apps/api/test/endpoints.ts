@@ -45,6 +45,9 @@ export type Call = [
   run: (as: TestClient, s: Scenario) => ReturnType<TestClient['get']>,
 ];
 
+/** Un uuid que no existe, para los endpoints de recursos sin fila en el escenario. */
+const SOME_ID = '00000000-0000-4000-8000-000000000000';
+
 /** Todos los endpoints de recursos. */
 export const ALL_ENDPOINTS: Call[] = [
   ['GET /users', (as) => as.get('/users')],
@@ -85,4 +88,26 @@ export const ALL_ENDPOINTS: Call[] = [
     (as, s) =>
       as.patch('/tasks/order', { items: [{ id: s.myTask.id, status: 'pendiente', position: 1 }] }),
   ],
+  ['GET /tasks/:id/comments', (as, s) => as.get(`/tasks/${s.myTask.id}/comments`)],
+  [
+    'POST /tasks/:id/comments',
+    (as, s) => as.post(`/tasks/${s.myTask.id}/comments`, { body: 'Hola' }),
+  ],
+  ['PATCH /comments/:id', (as) => as.patch(`/comments/${SOME_ID}`, { body: 'Hola' })],
+  ['DELETE /comments/:id', (as) => as.del(`/comments/${SOME_ID}`)],
+  ['GET /tasks/:id/attachments', (as, s) => as.get(`/tasks/${s.myTask.id}/attachments`)],
+  [
+    'POST /tasks/:id/attachments/signature',
+    (as, s) => as.post(`/tasks/${s.myTask.id}/attachments/signature`),
+  ],
+  ['POST /tasks/:id/attachments', (as, s) => as.post(`/tasks/${s.myTask.id}/attachments`, {})],
+  ['DELETE /attachments/:id', (as) => as.del(`/attachments/${SOME_ID}`)],
+  ['GET /timer', (as) => as.get('/timer')],
+  ['POST /tasks/:id/timer/start', (as, s) => as.post(`/tasks/${s.myTask.id}/timer/start`)],
+  ['POST /timer/pause', (as) => as.post('/timer/pause')],
+  ['GET /tasks/:id/time-entries', (as, s) => as.get(`/tasks/${s.myTask.id}/time-entries`)],
+  ['POST /tasks/:id/time-entries', (as, s) => as.post(`/tasks/${s.myTask.id}/time-entries`, {})],
+  ['PATCH /time-entries/:id', (as) => as.patch(`/time-entries/${SOME_ID}`, {})],
+  ['DELETE /time-entries/:id', (as) => as.del(`/time-entries/${SOME_ID}`)],
+  ['GET /time-report', (as) => as.get('/time-report')],
 ];

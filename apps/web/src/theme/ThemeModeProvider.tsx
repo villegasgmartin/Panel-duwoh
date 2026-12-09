@@ -11,9 +11,9 @@ import { ThemeModeContext } from './useThemeMode';
 
 const STORAGE_KEY = 'duwoh_theme_mode';
 
-const initialMode = (): ThemeMode => (readStorage(STORAGE_KEY) === 'dark' ? 'dark' : 'light');
+const initialMode = (): ThemeMode => (readStorage(STORAGE_KEY) === 'light' ? 'light' : 'dark');
 
-/** Tema claro/oscuro. La preferencia queda en localStorage. */
+/** Tema claro/oscuro (oscuro por defecto). La preferencia queda en localStorage. */
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<ThemeMode>(initialMode);
   const theme = useMemo(() => getAppTheme(mode), [mode]);

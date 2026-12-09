@@ -1,7 +1,7 @@
 ---
 id: 008-web-secciones
 autor: martin
-estado: in-progress     # draft → approved → in-progress → done · on-hold = en pausa
+estado: done     # draft → approved → in-progress → done · on-hold = en pausa
 fecha: 2026-12-09
 depende-de: specs/005-api-recursos, specs/006-web-base, specs/007-api-rol-cliente
 pr: "feat(web): secciones"   # PR 7 de la spec 000, dividido en 7a y 7b
@@ -152,11 +152,11 @@ Con la capa `api/` mockeada; los permisos reales ya los prueba la API.
 
 ## Criterios de aceptación
 
-- [ ] Un admin invita, edita, desactiva y asigna proyectos desde `/usuarios`.
-- [ ] Clientes con varios dominios y fichas de Google, tipo de mantenimiento, estado, responsable y último pago, editables por admin.
-- [ ] Un member ve solo sus clientes (datos limitados), proyectos y tareas.
-- [ ] Tablero de tareas: crear, editar, mover entre columnas, reordenar y checklist funcionan, en escritorio y en celular.
-- [ ] Un cliente invitado ve en `/avance` solo sus proyectos y las tareas visibles.
-- [ ] Cada sección tiene su URL; recargar no saca de la sección ni pierde los filtros.
-- [ ] `legacy/codedesk/` borrado.
-- [ ] Lint, typecheck y tests en verde.
+- [x] Un admin invita, edita, desactiva y asigna proyectos desde `/usuarios`.
+- [x] Clientes con varios dominios y fichas de Google, tipo de mantenimiento, estado, responsable y último pago, editables por admin.
+- [x] Un member ve solo sus clientes (datos limitados), proyectos y tareas.
+- [x] Tablero de tareas: crear, editar, mover entre columnas, reordenar y checklist funcionan, en escritorio y en celular.
+- [x] Un cliente invitado ve en `/avance` solo sus proyectos y las tareas visibles.
+- [x] Cada sección tiene su URL; recargar no saca de la sección ni pierde los filtros.
+- [x] `legacy/codedesk/` borrado.
+- [x] Lint, typecheck y tests en verde.

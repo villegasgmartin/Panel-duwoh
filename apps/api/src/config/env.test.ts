@@ -34,6 +34,23 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...valid, PORT: '8080', API_PORT: '4000' }).port).toBe(4000);
   });
 
+  it('Cloudinary: las tres variables o ninguna, y el secreto no aparece en el error', () => {
+    expect(loadConfig(valid).cloudinary).toBeUndefined();
+    const all = {
+      CLOUDINARY_CLOUD_NAME: 'duwoh',
+      CLOUDINARY_API_KEY: '123456',
+      CLOUDINARY_API_SECRET: 'secreto-de-cloudinary',
+    };
+    expect(loadConfig({ ...valid, ...all }).cloudinary).toEqual({
+      cloudName: 'duwoh',
+      apiKey: '123456',
+      apiSecret: 'secreto-de-cloudinary',
+    });
+    const problems = problemsOf({ ...valid, ...all, CLOUDINARY_API_KEY: undefined });
+    expect(problems).toEqual(['CLOUDINARY_API_KEY: falta']);
+    expect(problems.join()).not.toContain('secreto-de-cloudinary');
+  });
+
   it('nombra la variable que falta', () => {
     expect(problemsOf({ ...valid, DATABASE_URL: undefined })).toEqual(['DATABASE_URL: falta']);
   });

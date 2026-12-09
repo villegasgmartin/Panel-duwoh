@@ -8,10 +8,17 @@ const titles = (role: 'admin' | 'member' | 'client') => sectionsFor(role).map((s
 
 describe('menú por rol', () => {
   it('admin ve todas las secciones', () => {
-    expect(titles('admin')).toEqual(['Inicio', 'Clientes', 'Proyectos', 'Tareas', 'Usuarios']);
+    expect(titles('admin')).toEqual([
+      'Inicio',
+      'Clientes',
+      'Proyectos',
+      'Tareas',
+      'Tiempo',
+      'Usuarios',
+    ]);
   });
 
-  it('member no ve Usuarios', () => {
+  it('member no ve Tiempo ni Usuarios', () => {
     expect(titles('member')).toEqual(['Inicio', 'Clientes', 'Proyectos', 'Tareas']);
   });
 

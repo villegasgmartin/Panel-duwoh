@@ -9,4 +9,7 @@ export * from './clients.js';
 export * from './projects.js';
 export * from './tasks.js';
 export * from './portal.js';
+export * from './attachments.js';
+export * from './comments.js';
+export * from './time.js';
 // checkPasswordStrength vive en '@duwoh/shared/password-strength' (carga diccionarios de zxcvbn).

@@ -10,7 +10,9 @@ const ProjectsPage = lazy(() => import('../pages/projects/ProjectsPage'));
 const ProjectDetailPage = lazy(() => import('../pages/projects/ProjectDetailPage'));
 const TasksPage = lazy(() => import('../pages/tasks/TasksPage'));
 const UsersPage = lazy(() => import('../pages/users/UsersPage'));
+const TimePage = lazy(() => import('../pages/time/TimePage'));
 const ProgressPage = lazy(() => import('../pages/progress/ProgressPage'));
+const ProgressDetailPage = lazy(() => import('../pages/progress/ProgressDetailPage'));
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
@@ -30,6 +32,7 @@ export function AppRoutes() {
         <Route element={<RequireAuth />}>
           <Route element={<AppLayout />}>
             <Route path="/avance" element={<ProgressPage />} />
+            <Route path="/avance/:id" element={<ProgressDetailPage />} />
             {/* Rutas del equipo: el cliente vuelve a /avance. */}
             <Route element={<RequireRole roles={['admin', 'member']} />}>
               <Route index element={<HomePage />} />
@@ -40,6 +43,7 @@ export function AppRoutes() {
               <Route path="/tareas" element={<TasksPage />} />
               <Route element={<RequireRole roles={['admin']} />}>
                 <Route path="/usuarios" element={<UsersPage />} />
+                <Route path="/tiempo" element={<TimePage />} />
               </Route>
             </Route>
           </Route>
