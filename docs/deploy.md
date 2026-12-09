@@ -15,7 +15,7 @@ Las decisiones están en la [spec 011](../specs/011-deploy/spec.md).
   - Solo redespliega si cambió `apps/api`, `packages/shared` o las dependencias.
 - **Vercel**, a partir de [`vercel.json`](../vercel.json):
   - Compila el front y sirve la SPA.
-  - Saltea el build si el commit no toca el front, `packages/shared` ni las dependencias.
+  - Saltea el build si desde el último deploy exitoso no cambió el front, `packages/shared` ni las dependencias. El primer deploy siempre construye.
 
 ## 1. Preparar lo externo
 
