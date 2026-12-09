@@ -70,6 +70,12 @@ export const setProjectMembersRequestSchema = z.object({
 });
 export type SetProjectMembersRequest = z.infer<typeof setProjectMembersRequestSchema>;
 
+/** Clientes (usuarios `client`) que siguen el avance del proyecto. */
+export const setProjectViewersRequestSchema = z.object({
+  userIds: z.array(z.uuid()).max(200),
+});
+export type SetProjectViewersRequest = z.infer<typeof setProjectViewersRequestSchema>;
+
 export const listProjectsQuerySchema = z.object({
   status: projectStatusSchema.optional(),
   clientId: z.uuid().optional(),
@@ -89,6 +95,8 @@ export const projectSchema = z.object({
   client: refSchema.nullable(),
   archivedAt: timestampSchema.nullable(),
   members: z.array(refSchema),
+  /** Usuarios `client` invitados a seguir el avance. */
+  viewers: z.array(refSchema),
   /** Cantidad de tareas por estado. */
   taskCounts: z.record(z.string(), z.number()),
   createdAt: timestampSchema,

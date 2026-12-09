@@ -39,6 +39,7 @@ export async function loadTasks(
     dueDate: task.dueDate,
     position: task.position,
     checklist: task.checklist,
+    visibleToClient: task.visibleToClient,
     assignee:
       task.assigneeId && assigneeName !== null ? { id: task.assigneeId, name: assigneeName } : null,
     createdBy: { id: task.createdBy, name: creatorName },

@@ -1,8 +1,10 @@
 import {
   RESOURCE_ERRORS,
   createUserRequestSchema,
+  isStaffRole,
   setUserProjectsRequestSchema,
   updateUserRequestSchema,
+  type Role,
   type TeamResponse,
   type UserListResponse,
   type UserResponse,
@@ -10,10 +12,10 @@ import {
 import { asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { invitationAccepted, invitationEmail, issueInvitationToken } from '../auth/invitations.js';
-import { notFound, parseId, requireAdmin } from '../auth/permissions.js';
+import { notFound, parseId, requireAdmin, requireStaff } from '../auth/permissions.js';
 import { requireAuth } from '../auth/plugin.js';
 import { revokeAllSessions } from '../auth/sessions.js';
-import { projectMembers, projects, users } from '../db/schema/index.js';
+import { projectMembers, projectViewers, projects, users } from '../db/schema/index.js';
 import { isUniqueViolation } from '../lib/db-errors.js';
 import { AppError } from '../lib/errors.js';
 import { parseBody } from '../lib/validation.js';
@@ -36,12 +38,12 @@ export function userRoutes(app: FastifyInstance, deps: RouteDeps): void {
   /** Crea un token nuevo (invalida el anterior) y manda el email después de responder. */
   async function sendInvitation(
     request: FastifyRequest,
-    user: { id: string; email: string; name: string },
+    user: { id: string; email: string; name: string; role: Role },
   ) {
     const token = await issueInvitationToken(db, user.id, clock());
     const link = `${config.webOrigin}/invitacion/${token}`;
     background.run(
-      () => mailer.send(invitationEmail(user.email, user.name, link)),
+      () => mailer.send(invitationEmail(user.email, user.name, link, user.role)),
       (error) =>
         request.log.error(
           { reason: error instanceof Error ? error.message : 'desconocido' },
@@ -60,7 +62,7 @@ export function userRoutes(app: FastifyInstance, deps: RouteDeps): void {
       .insert(users)
       .values({ ...body, passwordHash: null })
       .onConflictDoNothing({ target: users.email })
-      .returning({ id: users.id, email: users.email, name: users.name });
+      .returning({ id: users.id, email: users.email, name: users.name, role: users.role });
     if (!created) throw emailTaken();
 
     await sendInvitation(request, created);
@@ -74,6 +76,7 @@ export function userRoutes(app: FastifyInstance, deps: RouteDeps): void {
         id: users.id,
         email: users.email,
         name: users.name,
+        role: users.role,
         isActive: users.isActive,
         accepted: invitationAccepted,
       })
@@ -99,7 +102,7 @@ export function userRoutes(app: FastifyInstance, deps: RouteDeps): void {
     const body = parseBody(updateUserRequestSchema, request.body);
 
     // Un admin no se puede desactivar ni quitarse el rol: siempre queda al menos el que hace el cambio.
-    if (id === auth.user.id && (body.isActive === false || body.role === 'member')) {
+    if (id === auth.user.id && (body.isActive === false || (body.role && body.role !== 'admin'))) {
       throw new AppError(
         409,
         RESOURCE_ERRORS.SELF_CHANGE,
@@ -109,8 +112,19 @@ export function userRoutes(app: FastifyInstance, deps: RouteDeps): void {
 
     const now = clock();
     await db.transaction(async (tx) => {
-      const [current] = await tx.select({ id: users.id }).from(users).where(eq(users.id, id));
+      const [current] = await tx
+        .select({ id: users.id, role: users.role })
+        .from(users)
+        .where(eq(users.id, id));
       if (!current) throw notFound('El usuario');
+      // `client` y el equipo son tipos de cuenta distintos (proyectos en tablas distintas).
+      if (body.role && isStaffRole(body.role) !== isStaffRole(current.role)) {
+        throw new AppError(
+          409,
+          RESOURCE_ERRORS.ROLE_CHANGE_NOT_ALLOWED,
+          'Un cliente no puede pasar a ser del equipo ni al revés: creá otro usuario.',
+        );
+      }
       if (Object.values(body).some((value) => value !== undefined)) {
         try {
           await tx.update(users).set(body).where(eq(users.id, id));
@@ -131,7 +145,10 @@ export function userRoutes(app: FastifyInstance, deps: RouteDeps): void {
     ];
 
     await db.transaction(async (tx) => {
-      const [user] = await tx.select({ id: users.id }).from(users).where(eq(users.id, id));
+      const [user] = await tx
+        .select({ id: users.id, role: users.role })
+        .from(users)
+        .where(eq(users.id, id));
       if (!user) throw notFound('El usuario');
       if (projectIds.length > 0) {
         const found = await tx
@@ -142,23 +159,27 @@ export function userRoutes(app: FastifyInstance, deps: RouteDeps): void {
           throw new AppError(400, RESOURCE_ERRORS.VALIDATION_ERROR, 'Algún proyecto no existe.');
         }
       }
-      await tx.delete(projectMembers).where(eq(projectMembers.userId, id));
+      // Un cliente sigue el avance (project_viewers); el equipo trabaja en el proyecto (project_members).
+      const table = isStaffRole(user.role) ? projectMembers : projectViewers;
+      await tx.delete(table).where(eq(table.userId, id));
       if (projectIds.length > 0) {
-        await tx
-          .insert(projectMembers)
-          .values(projectIds.map((projectId) => ({ projectId, userId: id })));
+        await tx.insert(table).values(projectIds.map((projectId) => ({ projectId, userId: id })));
       }
     });
     return getUserOr404(id);
   });
 
-  /** Para elegir a quién asignar una tarea. Cualquier usuario con sesión; solo id y nombre. */
-  app.get('/team', { preHandler: authenticate }, async (): Promise<TeamResponse> => {
-    const team = await db
-      .select({ id: users.id, name: users.name })
-      .from(users)
-      .where(assignableUser)
-      .orderBy(asc(users.name));
-    return { team };
-  });
+  /** Para elegir a quién asignar una tarea. Cualquier usuario del equipo; solo id y nombre. */
+  app.get(
+    '/team',
+    { preHandler: [authenticate, requireStaff] },
+    async (): Promise<TeamResponse> => {
+      const team = await db
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(assignableUser)
+        .orderBy(asc(users.name));
+      return { team };
+    },
+  );
 }

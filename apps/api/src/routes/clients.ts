@@ -14,6 +14,7 @@ import {
   notFound,
   parseId,
   requireAdmin,
+  requireStaff,
 } from '../auth/permissions.js';
 import { requireAuth, type AuthContext } from '../auth/plugin.js';
 import type { Database } from '../db/client.js';
@@ -38,6 +39,7 @@ const viewFor = (auth: AuthContext) => (isAdmin(auth) ? 'full' : 'limited');
 export function clientRoutes(app: FastifyInstance, deps: RouteDeps): void {
   const { db, authenticate } = deps;
   const adminOnly = { preHandler: [authenticate, requireAdmin] };
+  const staff = { preHandler: [authenticate, requireStaff] };
 
   async function getClient(auth: AuthContext, id: string): Promise<ClientResponse> {
     const [client] = await loadClients(
@@ -49,44 +51,40 @@ export function clientRoutes(app: FastifyInstance, deps: RouteDeps): void {
     return { client };
   }
 
-  app.get(
-    '/clients',
-    { preHandler: authenticate },
-    async (request): Promise<ClientListResponse> => {
-      const auth = requireAuth(request);
-      const query = parseBody(listClientsQuerySchema, request.query);
-      // Filtrar por estado, mantenimiento o responsable revelaría esos datos: solo admin.
-      if (!isAdmin(auth) && (query.status || query.maintenanceType || query.responsibleId)) {
-        throw forbidden();
-      }
-      const search = query.q
-        ? or(
-            ilike(clients.name, containsPattern(query.q)),
-            exists(
-              db
-                .select({ id: clientDomains.id })
-                .from(clientDomains)
-                .where(
-                  and(
-                    eq(clientDomains.clientId, clients.id),
-                    ilike(clientDomains.domain, containsPattern(query.q)),
-                  ),
+  app.get('/clients', staff, async (request): Promise<ClientListResponse> => {
+    const auth = requireAuth(request);
+    const query = parseBody(listClientsQuerySchema, request.query);
+    // Filtrar por estado, mantenimiento o responsable revelaría esos datos: solo admin.
+    if (!isAdmin(auth) && (query.status || query.maintenanceType || query.responsibleId)) {
+      throw forbidden();
+    }
+    const search = query.q
+      ? or(
+          ilike(clients.name, containsPattern(query.q)),
+          exists(
+            db
+              .select({ id: clientDomains.id })
+              .from(clientDomains)
+              .where(
+                and(
+                  eq(clientDomains.clientId, clients.id),
+                  ilike(clientDomains.domain, containsPattern(query.q)),
                 ),
-            ),
-          )
-        : undefined;
-      const where = and(
-        visibleClients(db, auth),
-        query.status ? eq(clients.status, query.status) : undefined,
-        query.maintenanceType ? eq(clients.maintenanceType, query.maintenanceType) : undefined,
-        query.responsibleId ? eq(clients.responsibleId, query.responsibleId) : undefined,
-        search,
-      );
-      return { clients: await loadClients(db, viewFor(auth), where) };
-    },
-  );
+              ),
+          ),
+        )
+      : undefined;
+    const where = and(
+      visibleClients(db, auth),
+      query.status ? eq(clients.status, query.status) : undefined,
+      query.maintenanceType ? eq(clients.maintenanceType, query.maintenanceType) : undefined,
+      query.responsibleId ? eq(clients.responsibleId, query.responsibleId) : undefined,
+      search,
+    );
+    return { clients: await loadClients(db, viewFor(auth), where) };
+  });
 
-  app.get('/clients/:id', { preHandler: authenticate }, async (request) => {
+  app.get('/clients/:id', staff, async (request) => {
     const id = parseId((request.params as { id?: unknown }).id, 'El cliente');
     return getClient(requireAuth(request), id);
   });

@@ -137,6 +137,7 @@ El menú oculta; la ruta `/usuarios` además redirige. La protección real sigue
 ## Fuera de alcance
 
 - Contenido de Clientes, Proyectos, Tareas y Usuarios (PR 7, `feat(web): secciones`).
+- Vista de avance para el rol `client` ([spec 007](../007-api-rol-cliente/spec.md)): va en el PR 7. Desde este PR, un usuario `client` que inicia sesión no ve el menú ni las secciones del panel; las rutas del equipo lo redirigen a su vista de avance.
 - Endpoints de la API: auth y recursos (PRs 2, 3 y 5).
 - Botón "Ingresar con Google" y manejo de `?error=google_…`: la [spec 004](../004-api-google/spec.md) está en pausa. Se agregan cuando se retome.
 - PWA / funcionamiento offline.

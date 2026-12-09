@@ -1,7 +1,14 @@
 import { RESOURCE_ERRORS, type Project, type Ref } from '@duwoh/shared';
 import { asc, count, eq, inArray, type SQL } from 'drizzle-orm';
 import type { Database } from '../db/client.js';
-import { clients, projectMembers, projects, tasks, users } from '../db/schema/index.js';
+import {
+  clients,
+  projectMembers,
+  projectViewers,
+  projects,
+  tasks,
+  users,
+} from '../db/schema/index.js';
 import { AppError } from '../lib/errors.js';
 
 /** Proyectos con cliente, miembros y conteo de tareas por estado. */
@@ -15,13 +22,16 @@ export async function loadProjects(db: Database, where: SQL | undefined): Promis
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.project.id);
 
-  const [members, counts] = await Promise.all([
+  const usersOf = (table: typeof projectMembers | typeof projectViewers) =>
     db
-      .select({ projectId: projectMembers.projectId, id: users.id, name: users.name })
-      .from(projectMembers)
-      .innerJoin(users, eq(users.id, projectMembers.userId))
-      .where(inArray(projectMembers.projectId, ids))
-      .orderBy(asc(users.name)),
+      .select({ projectId: table.projectId, id: users.id, name: users.name })
+      .from(table)
+      .innerJoin(users, eq(users.id, table.userId))
+      .where(inArray(table.projectId, ids))
+      .orderBy(asc(users.name));
+  const [members, viewers, counts] = await Promise.all([
+    usersOf(projectMembers),
+    usersOf(projectViewers),
     db
       .select({ projectId: tasks.projectId, status: tasks.status, total: count() })
       .from(tasks)
@@ -29,10 +39,15 @@ export async function loadProjects(db: Database, where: SQL | undefined): Promis
       .groupBy(tasks.projectId, tasks.status),
   ]);
 
-  const membersBy = new Map<string, Ref[]>();
-  for (const { projectId, id, name } of members) {
-    membersBy.set(projectId, [...(membersBy.get(projectId) ?? []), { id, name }]);
-  }
+  const byProject = (list: { projectId: string; id: string; name: string }[]) => {
+    const map = new Map<string, Ref[]>();
+    for (const { projectId, id, name } of list) {
+      map.set(projectId, [...(map.get(projectId) ?? []), { id, name }]);
+    }
+    return map;
+  };
+  const membersBy = byProject(members);
+  const viewersBy = byProject(viewers);
   const countsBy = new Map<string, Record<string, number>>();
   for (const { projectId, status, total } of counts) {
     countsBy.set(projectId, { ...countsBy.get(projectId), [status]: total });
@@ -50,6 +65,7 @@ export async function loadProjects(db: Database, where: SQL | undefined): Promis
       project.clientId && clientName !== null ? { id: project.clientId, name: clientName } : null,
     archivedAt: project.archivedAt?.toISOString() ?? null,
     members: membersBy.get(project.id) ?? [],
+    viewers: viewersBy.get(project.id) ?? [],
     taskCounts: countsBy.get(project.id) ?? {},
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),

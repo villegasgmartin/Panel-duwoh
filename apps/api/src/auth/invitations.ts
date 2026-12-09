@@ -1,3 +1,4 @@
+import type { Role } from '@duwoh/shared';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.js';
 import { passwordResetTokens, users } from '../db/schema/index.js';
@@ -70,19 +71,27 @@ export async function acceptInvitation(
   });
 }
 
-export function invitationEmail(to: string, name: string, link: string): MailMessage {
-  const subject = 'Te invitaron al Panel Duwoh';
+export function invitationEmail(to: string, name: string, link: string, role: Role): MailMessage {
+  // A un cliente se lo invita a seguir el avance de su proyecto; al equipo, al panel.
+  const intro =
+    role === 'client'
+      ? 'Te invitaron a seguir el avance de tu proyecto en el Panel Duwoh.'
+      : 'Te invitaron al Panel Duwoh.';
+  const subject =
+    role === 'client'
+      ? 'Seguí el avance de tu proyecto en el Panel Duwoh'
+      : 'Te invitaron al Panel Duwoh';
   const text = [
     `Hola ${name}:`,
     '',
-    'Te invitaron al Panel Duwoh. Entrá a este enlace para elegir tu contraseña:',
+    `${intro} Entrá a este enlace para elegir tu contraseña:`,
     link,
     '',
     'El enlace vence en 48 horas y sirve una sola vez.',
     'Si no esperabas esta invitación, ignorá este email.',
   ].join('\n');
   const html = `<p>Hola ${escapeHtml(name)}:</p>
-<p>Te invitaron al Panel Duwoh. Entrá a este enlace para elegir tu contraseña:</p>
+<p>${escapeHtml(intro)} Entrá a este enlace para elegir tu contraseña:</p>
 <p><a href="${escapeHtml(link)}">Elegir contraseña</a></p>
 <p>El enlace vence en 48 horas y sirve una sola vez.<br>Si no esperabas esta invitación, ignorá este email.</p>`;
   return { to, subject, text, html };

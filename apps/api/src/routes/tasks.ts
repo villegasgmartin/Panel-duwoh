@@ -13,6 +13,7 @@ import {
   isAdmin,
   notFound,
   parseId,
+  requireStaff,
   visibleTasks,
 } from '../auth/permissions.js';
 import { requireAuth, type AuthContext } from '../auth/plugin.js';
@@ -33,7 +34,7 @@ const boardOrder = [
 
 export function taskRoutes(app: FastifyInstance, deps: RouteDeps): void {
   const { db, authenticate } = deps;
-  const withSession = { preHandler: authenticate };
+  const withSession = { preHandler: [authenticate, requireStaff] };
 
   /** Tarea puntual. Admin: también de proyectos archivados. Si no está a su alcance, 404. */
   async function findTask(auth: AuthContext, id: string, action: 'view' | 'edit' | 'delete') {
