@@ -64,6 +64,7 @@ Las decisiones están en la [spec 011](../specs/011-deploy/spec.md).
    - Root directory: la raíz.
    - El resto sale de `vercel.json`.
 2. **Variables** de entorno, en *Production*: `VITE_API_URL` = `https://api.duwohdevelopers.com`.
+   - **No** definir `NODE_ENV` en Vercel. El install ya fuerza las dependencias de desarrollo (`--include=dev`), que son las que compilan el front, y Vite arma el build de producción solo.
 3. **Domains:** agregar `panel.duwohdevelopers.com`.
 
 ## 4. DNS
