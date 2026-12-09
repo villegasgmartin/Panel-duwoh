@@ -26,6 +26,10 @@ const ADMIN_ONLY: Call[] = [
     (as, s) => as.put(`/projects/${s.myProject.id}/members`, { userIds: [s.users.brenda.id] }),
   ],
   [
+    'PUT /projects/:id/viewers',
+    (as, s) => as.put(`/projects/${s.myProject.id}/viewers`, { userIds: [] }),
+  ],
+  [
     'PATCH /projects/:id con clientId',
     (as, s) => as.patch(`/projects/${s.myProject.id}`, { clientId: s.other.id }),
   ],

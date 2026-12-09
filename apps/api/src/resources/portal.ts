@@ -1,4 +1,4 @@
-import type { PortalProject, PortalTask } from '@duwoh/shared';
+import { progressPercent, type PortalProject, type PortalTask } from '@duwoh/shared';
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../db/client.js';
 import { projects, tasks } from '../db/schema/index.js';
@@ -60,7 +60,7 @@ export async function loadPortalProjects(
       progress: {
         completed,
         total,
-        percent: total === 0 ? 0 : Math.round((completed / total) * 100),
+        percent: progressPercent(completed, total),
       },
       nextDueDate: stat?.nextDueDate ?? null,
     };

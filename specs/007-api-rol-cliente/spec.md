@@ -36,7 +36,7 @@ La spec 000 dejaba el rol `client` para más adelante ("el modelo debe permitir 
 | --- | --- | --- | --- |
 | Endpoints del PR 5 (usuarios, clientes, proyectos, tareas, `GET /team`) | Según PR 5 | Según PR 5 | **Nada (`403`)** |
 | Avance (`/portal/...`) | Todos los proyectos no archivados | Sus proyectos no archivados | Los proyectos a los que fue invitado, no archivados |
-| Marcar una tarea como visible para el cliente | Sí | En sus proyectos (como cualquier campo de la tarea) | No |
+| Marcar una tarea como visible para el cliente | Sí | Solo en sus proyectos: el responsable externo de una tarea edita la tarea, pero no su visibilidad (`403`) | No |
 | `/me`, cambio y recupero de contraseña, logout | Sí | Sí | Sí |
 
 - Un proyecto fuera del alcance responde **`404`**, igual que en el PR 5.
@@ -97,7 +97,7 @@ Migración nueva con `db:generate`.
 }
 ```
 
-- `percent` = tareas visibles completadas ÷ tareas visibles × 100, redondeado. Sin tareas visibles: `0`.
+- `percent` = tareas visibles completadas ÷ tareas visibles × 100, **redondeado hacia abajo**: llega a 100 solo cuando están todas completas (199 de 200 da 99). Sin tareas visibles: `0`.
 - `status` es el estado del proyecto (`activo` · `pausado` · `finalizado`), que funciona como la "etapa" general.
 
 **Tareas del detalle:** solo `{ id, title, status, dueDate }`.

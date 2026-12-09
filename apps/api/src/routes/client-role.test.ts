@@ -106,6 +106,23 @@ describe('rol client: lo que ve', () => {
     expect(res.body).not.toContain('Brenda');
   });
 
+  it('el responsable externo no puede cambiar la visibilidad: 403', async () => {
+    const s = await withClient();
+    // Aure no es miembro de "Mío", pero tiene una tarea asignada ahí.
+    const task = await insertTask(db(), {
+      projectId: s.myProject.id,
+      createdBy: s.users.brenda.id,
+      assigneeId: s.users.aure.id,
+    });
+    const res = await s.aure.patch(`/tasks/${task.id}`, { visibleToClient: true });
+    expect(res.statusCode).toBe(403);
+    expect((await s.aure.patch(`/tasks/${task.id}`, { title: 'Sigue editable' })).statusCode).toBe(
+      200,
+    );
+    const own = await s.brenda.patch(`/tasks/${task.id}`, { visibleToClient: true });
+    expect(own.statusCode).toBe(200);
+  });
+
   it('al desmarcar una tarea, desaparece del avance', async () => {
     const s = await withClient();
     const created = await s.admin.post(`/projects/${s.myProject.id}/tasks`, {

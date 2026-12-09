@@ -7,10 +7,18 @@ import { taskStatusSchema } from './tasks.js';
  * responsable ni nada interno del equipo. Se calcula sobre las tareas marcadas como visibles.
  */
 
+/**
+ * Porcentaje de avance, redondeado hacia abajo: 100 solo cuando están todas completas
+ * (199 de 200 da 99, no 100). Sin tareas: 0.
+ */
+export function progressPercent(completed: number, total: number): number {
+  return total === 0 ? 0 : Math.floor((completed / total) * 100);
+}
+
 export const portalProgressSchema = z.object({
   completed: z.number(),
   total: z.number(),
-  /** 0 a 100, redondeado. Sin tareas visibles: 0. */
+  /** 0 a 100, ver `progressPercent`. */
   percent: z.number(),
 });
 export type PortalProgress = z.infer<typeof portalProgressSchema>;

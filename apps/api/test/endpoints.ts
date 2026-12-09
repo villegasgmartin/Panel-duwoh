@@ -68,6 +68,10 @@ export const ALL_ENDPOINTS: Call[] = [
     'PUT /projects/:id/members',
     (as, s) => as.put(`/projects/${s.myProject.id}/members`, { userIds: [] }),
   ],
+  [
+    'PUT /projects/:id/viewers',
+    (as, s) => as.put(`/projects/${s.myProject.id}/viewers`, { userIds: [] }),
+  ],
   ['GET /tasks', (as) => as.get('/tasks')],
   ['GET /projects/:id/tasks', (as, s) => as.get(`/projects/${s.myProject.id}/tasks`)],
   [

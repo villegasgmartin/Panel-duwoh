@@ -10,6 +10,7 @@ import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
   accessibleProject,
+  forbidden,
   isAdmin,
   notFound,
   parseId,
@@ -55,11 +56,16 @@ export function taskRoutes(app: FastifyInstance, deps: RouteDeps): void {
 
   /** El usuario tiene que ser admin o miembro del proyecto (no alcanza con ser responsable de una tarea). */
   async function assertProjectAccess(auth: AuthContext, projectId: string): Promise<void> {
+    if (!(await isProjectMember(auth, projectId))) throw notFound('El proyecto');
+  }
+
+  /** Admin, o miembro del proyecto (no alcanza con ser responsable de una tarea). */
+  async function isProjectMember(auth: AuthContext, projectId: string): Promise<boolean> {
     const [row] = await db
       .select({ id: projects.id })
       .from(projects)
       .where(and(eq(projects.id, projectId), accessibleProject(db, auth)));
-    if (!row) throw notFound('El proyecto');
+    return row !== undefined;
   }
 
   app.get('/tasks', withSession, async (request): Promise<TaskListResponse> => {
@@ -147,6 +153,11 @@ export function taskRoutes(app: FastifyInstance, deps: RouteDeps): void {
     const current = await findTask(auth, id, 'edit');
     const body = parseBody(updateTaskRequestSchema, request.body);
     if (body.assigneeId) await assertAssignable(db, body.assigneeId);
+    // Mostrarle una tarea al cliente es decisión de quien está en el proyecto: el responsable
+    // externo (no miembro) edita la tarea, pero no su visibilidad.
+    if (body.visibleToClient !== undefined && !(await isProjectMember(auth, current.projectId))) {
+      throw forbidden();
+    }
 
     // Si cambia de columna, va arriba de la nueva (como en CodeDesk).
     const moved = body.status !== undefined && body.status !== current.status;
