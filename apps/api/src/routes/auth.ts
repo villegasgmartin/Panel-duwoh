@@ -1,5 +1,6 @@
 import {
   AUTH_ERRORS,
+  acceptInvitationRequestSchema,
   forgotPasswordRequestSchema,
   loginRequestSchema,
   resetPasswordRequestSchema,
@@ -13,6 +14,7 @@ import {
   clearAuthCookies,
   setAuthCookies,
 } from '../auth/cookies.js';
+import { acceptInvitation, findValidInvitation } from '../auth/invitations.js';
 import { assertStrongPassword } from '../auth/password-policy.js';
 import {
   consumeResetToken,
@@ -221,6 +223,26 @@ export function authRoutes(app: FastifyInstance, deps: RouteDeps): void {
 
     const consumed = await consumeResetToken(db, found, await hashPassword(password), now);
     if (!consumed) throw invalid();
+    return reply.code(204).send();
+  });
+
+  /** El usuario invitado elige su contraseña. No inicia sesión: después va al login. */
+  app.post('/auth/accept-invitation', async (request, reply) => {
+    const { token, password } = parseBody(acceptInvitationRequestSchema, request.body);
+    const now = clock();
+    const invalid = () =>
+      new AppError(
+        400,
+        AUTH_ERRORS.INVALID_INVITATION,
+        'La invitación no es válida o ya venció. Pedile a un admin que te la reenvíe.',
+      );
+
+    const found = await findValidInvitation(db, token, now);
+    if (!found) throw invalid();
+    assertStrongPassword(password, [found.email, found.name]);
+
+    const accepted = await acceptInvitation(db, found, await hashPassword(password), now);
+    if (!accepted) throw invalid();
     return reply.code(204).send();
   });
 }

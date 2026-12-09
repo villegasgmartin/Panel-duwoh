@@ -16,7 +16,7 @@ Reemplazar la página de texto actual de `apps/web` por la base real del panel, 
 - tema claro/oscuro;
 - componentes compartidos (`shared/ui`);
 - layout del Dashboard: menú lateral, encabezado con saludo y reloj, perfil;
-- pantallas de Login, recupero y restablecimiento de contraseña.
+- pantallas de Login, recupero y restablecimiento de contraseña, y aceptación de invitación.
 
 Todo convertido a TypeScript y sin Firebase. Queda lista la estructura (rutas, capa de datos, sesión, guards por rol) para que el PR de secciones solo agregue contenido.
 
@@ -60,6 +60,7 @@ Ningún archivo nuevo supera ~300 líneas.
 | `/login` | Solo sin sesión | Login con email/contraseña. **Sin botón "Ingresar con Google"**: la spec 004 está en pausa |
 | `/recuperar` | Solo sin sesión | Pedido de recupero. Siempre muestra el mismo mensaje de "si el email existe, te llegó un correo" |
 | `/restablecer/:token` | Solo sin sesión | Nueva contraseña + confirmación, con medidor de fortaleza |
+| `/invitacion/:token` | Solo sin sesión | Aceptar la invitación ([spec 005](../005-api-recursos/spec.md)): el usuario invitado elige su contraseña, con el mismo formulario y medidor que `/restablecer`. Después va al login |
 | `/` | Sesión | Inicio: saludo y `EmptyState` |
 | `/clientes`, `/clientes/:id` | Sesión | `PageShell` + `PageHeader` + `EmptyState` ("Se construye en el próximo PR") |
 | `/proyectos`, `/proyectos/:id` | Sesión | Ídem |
@@ -77,13 +78,13 @@ Ningún archivo nuevo supera ~300 líneas.
   - `credentials: 'include'`, base `VITE_API_URL` (validada con Zod al iniciar la app).
   - Errores parseados con `apiErrorSchema` de `@duwoh/shared` → `ApiRequestError` con `code`, `message` y `status`.
   - Ante un **401**: un único `POST /auth/refresh` compartido entre las peticiones simultáneas y reintento de la original. Si el refresh falla, emite "sesión vencida" → redirección a `/login`.
-- `auth.ts` — `login`, `logout`, `getMe`, `forgotPassword`, `resetPassword`.
+- `auth.ts` — `login`, `logout`, `getMe`, `forgotPassword`, `resetPassword`, `acceptInvitation`.
 - Los componentes nunca llaman a `fetch`: usan estos módulos.
 
 **Contrato en `packages/shared`** (ya creado en los PRs 2 y 3; el front lo reusa, no lo duplica):
 
-- `loginInputSchema` (email, password), `forgotPasswordInputSchema`, `resetPasswordInputSchema` (token, password).
-- `passwordSchema` + `checkPasswordStrength()` (PR 2): mínimo 12 caracteres y zxcvbn ≥ 3. En el front, los diccionarios de zxcvbn se cargan de forma diferida, solo en la pantalla de restablecer.
+- `loginRequestSchema` (email, password), `forgotPasswordRequestSchema`, `resetPasswordRequestSchema` (token, password) del PR 3, y el schema de aceptar invitación del PR 5.
+- `passwordSchema` + `checkPasswordStrength()` (PR 2): mínimo 12 caracteres y zxcvbn ≥ 3. En el front, los diccionarios de zxcvbn se cargan de forma diferida, solo en las pantallas de restablecer y de invitación.
 - `meResponseSchema`: id, email, nombre, rol.
 
 ### 5. Sesión
@@ -147,6 +148,7 @@ El menú oculta; la ruta `/usuarios` además redirige. La protección real sigue
 - [ ] `npm run dev` muestra el Login con el estilo de CodeDesk y la marca Duwoh.
 - [ ] Se ingresa con email/contraseña contra la API real, como admin o como member, y se navega el layout completo: menú, encabezado con saludo y reloj, perfil y cierre de sesión.
 - [ ] El recupero de contraseña funciona de punta a punta (pedido → email → restablecer).
+- [ ] Un usuario invitado elige su contraseña desde el enlace del email y después entra.
 - [ ] Modo claro y oscuro funcionan y la preferencia se recuerda.
 - [ ] Cada sección tiene su URL; recargar no saca de la sección; un `member` no ve ni puede abrir `/usuarios`.
 - [ ] Las pantallas de recupero y restablecimiento validan con las mismas reglas que va a usar la API (schemas de `@duwoh/shared`).

@@ -32,6 +32,8 @@ Esta fase no incluye módulos de negocio (finanzas, leads, tickets, SEO). Deja l
 
 **Clientes como usuarios:** no entran en esta fase. El modelo debe permitir agregar más adelante un rol `client` sin rediseñar tablas.
 
+> **Actualización (2026-12-10):** el rol `client`, con acceso de solo lectura al avance de los proyectos a los que se lo invita, se define en la [spec 007](../007-api-rol-cliente/spec.md) y va en un PR propio después del PR 5.
+
 ## Permisos
 
 | Acción | `admin` | `member` |
@@ -181,7 +183,7 @@ Respuestas de error con forma `{ error: { code, message } }`. Todas las rutas re
 - CI con GitHub Actions (spec propia; se implementa junto con el PR 7, después de la primera parte del front).
 - Finanzas, leads, tickets, sección SEO, mensajería, Slack y Claude.
 - Notas, enlaces, credenciales, informes y "base de datos" de CodeDesk: se rehacen en specs propias si se necesitan.
-- Rol `client` y portal de clientes.
+- Rol `client` y portal de clientes (ahora en la [spec 007](../007-api-rol-cliente/spec.md), PR 5b).
 - Migración de datos existentes.
 - Autenticación de dos factores (candidata para una spec posterior).
 
@@ -223,6 +225,7 @@ Registradas acá para que no se pierdan; se desarrollan en su spec.
 3. `feat(api): auth` — login, sesiones con refresh rotativo y máximo de 8 h, logout, recupero de contraseña, límite de intentos. Tests de auth.
 4. ~~`feat(api): google` — login con Google para usuarios registrados. Tests.~~ **En pausa** ([spec 004](../004-api-google/spec.md)): feature futura. Se sigue con el PR 5.
 5. `feat(api): usuarios, clientes, proyectos y tareas` — tablas, endpoints y tests de permisos.
+5b. `feat(api): rol client` — avance de proyecto en solo lectura para clientes invitados ([spec 007](../007-api-rol-cliente/spec.md)).
 6. `feat(web): base` — app TS con tema y componentes de CodeDesk, capa de datos, rutas, login y recupero.
 7. `feat(web): secciones` — usuarios, clientes, proyectos y tareas; menú según rol.
 8. `chore: deploy` — Railway (API + Postgres), Vercel (front), subdominios de `duwohdevelopers.com` y variables de entorno.

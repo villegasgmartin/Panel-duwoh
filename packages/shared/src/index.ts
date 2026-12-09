@@ -3,4 +3,9 @@ export * from './errors.js';
 export * from './password.js';
 export * from './users.js';
 export * from './auth.js';
+export * from './common.js';
+export * from './team.js';
+export * from './clients.js';
+export * from './projects.js';
+export * from './tasks.js';
 // checkPasswordStrength vive en '@duwoh/shared/password-strength' (carga diccionarios de zxcvbn).

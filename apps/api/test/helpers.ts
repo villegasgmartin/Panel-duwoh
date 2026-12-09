@@ -19,7 +19,7 @@ export const testConfig: AppConfig = {
 export function useTestDb() {
   const database = createDb(inject('databaseUrl'));
   beforeEach(async () => {
-    await database.sql`truncate table users, auth_rate_limits restart identity cascade`;
+    await database.sql`truncate table tasks, project_members, projects, client_domains, client_google_profiles, clients, users, auth_rate_limits restart identity cascade`;
   });
   afterAll(() => database.close());
   return database;
