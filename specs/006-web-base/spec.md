@@ -1,7 +1,7 @@
 ---
 id: 006-web-base
 autor: martin
-estado: draft           # draft → approved → in-progress → done · on-hold = en pausa
+estado: in-progress     # draft → approved → in-progress → done · on-hold = en pausa
 fecha: 2026-11-26 (revisada 2026-12-10)
 depende-de: specs/003-api-auth, specs/005-api-recursos, specs/007-api-rol-cliente
 pr: "feat(web): base"   # PR 6 de la spec 000

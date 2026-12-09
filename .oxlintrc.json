@@ -6,10 +6,28 @@
     "suspicious": "warn"
   },
   "rules": {
-    "no-console": ["warn", { "allow": ["warn", "error"] }],
+    "no-console": [
+      "warn",
+      {
+        "allow": ["warn", "error"]
+      }
+    ],
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-imports": "error",
     "react/react-in-jsx-scope": "off"
   },
-  "ignorePatterns": ["legacy/**", "**/dist/**", "**/coverage/**"]
+  "ignorePatterns": ["legacy/**", "**/dist/**", "**/coverage/**"],
+  "overrides": [
+    {
+      "files": ["apps/web/src/**/*.{ts,tsx}"],
+      "rules": {
+        "import/no-unassigned-import": [
+          "warn",
+          {
+            "allow": ["**/*.css", "@fontsource/**", "@testing-library/jest-dom/vitest"]
+          }
+        ]
+      }
+    }
+  ]
 }
