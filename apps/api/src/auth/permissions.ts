@@ -1,9 +1,9 @@
-import { RESOURCE_ERRORS } from '@duwoh/shared';
+import { RESOURCE_ERRORS, isStaffRole } from '@duwoh/shared';
 import { and, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Database } from '../db/client.js';
-import { projectMembers, projects, tasks } from '../db/schema/index.js';
+import { projectMembers, projectViewers, projects, tasks } from '../db/schema/index.js';
 import { AppError } from '../lib/errors.js';
 import { requireAuth, type AuthContext } from './plugin.js';
 
@@ -28,6 +28,14 @@ export async function requireAdmin(request: FastifyRequest): Promise<void> {
 }
 
 const idSchema = z.uuid();
+
+/**
+ * preHandler de las rutas del equipo (admin o member). Va después de `authenticate`.
+ * Un `client` solo usa `/portal` y `/me`: así no hereda nada del rol member por error.
+ */
+export async function requireStaff(request: FastifyRequest): Promise<void> {
+  if (!isStaffRole(requireAuth(request).user.role)) throw forbidden();
+}
 
 /** Id de la URL. Si no es un uuid, 404 (no 400 ni 500): no revela nada. */
 export function parseId(value: unknown, what?: string): string {
@@ -86,4 +94,17 @@ export function memberClientIds(db: Database, auth: AuthContext) {
     .select({ id: projects.clientId })
     .from(projects)
     .where(and(isNotNull(projects.clientId), visibleProjects(db, auth)));
+}
+
+/**
+ * Proyectos que el usuario puede ver en modo avance (`/portal`), nunca archivados.
+ * Admin: todos. Member: los suyos. Client: a los que fue invitado.
+ */
+export function portalProjects(db: Database, auth: AuthContext): SQL | undefined {
+  if (auth.user.role !== 'client') return visibleProjects(db, auth);
+  const invited = db
+    .select({ id: projectViewers.projectId })
+    .from(projectViewers)
+    .where(eq(projectViewers.userId, auth.user.id));
+  return and(isNull(projects.archivedAt), inArray(projects.id, invited));
 }

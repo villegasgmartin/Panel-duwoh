@@ -13,6 +13,7 @@ import { authRoutes } from './routes/auth.js';
 import { clientRoutes } from './routes/clients.js';
 import { healthRoutes } from './routes/health.js';
 import { meRoutes } from './routes/me.js';
+import { portalRoutes } from './routes/portal.js';
 import { projectRoutes } from './routes/projects.js';
 import { taskRoutes } from './routes/tasks.js';
 import { userRoutes } from './routes/users.js';
@@ -95,6 +96,7 @@ export async function buildApp(deps: AppDeps) {
   clientRoutes(app, routeDeps);
   projectRoutes(app, routeDeps);
   taskRoutes(app, routeDeps);
+  portalRoutes(app, routeDeps);
 
   return app;
 }

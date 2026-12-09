@@ -56,6 +56,8 @@ const taskFields = {
   checklist: checklistSchema.optional(),
   /** Cualquier usuario activo del equipo (`GET /team`), sea o no miembro del proyecto. */
   assigneeId: z.uuid().nullable().optional(),
+  /** Si el cliente la ve en el avance del proyecto. */
+  visibleToClient: z.boolean().optional(),
 };
 
 export const createTaskRequestSchema = z.object(taskFields);
@@ -107,6 +109,7 @@ export const taskSchema = z.object({
   /** Orden dentro de su proyecto y su columna (menor = más arriba). */
   position: z.number(),
   checklist: z.array(checklistItemSchema),
+  visibleToClient: z.boolean(),
   assignee: refSchema.nullable(),
   createdBy: refSchema,
   createdAt: timestampSchema,

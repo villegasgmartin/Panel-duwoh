@@ -130,6 +130,23 @@ export const projectMembers = pgTable(
   ],
 );
 
+/** Usuarios `client` invitados a seguir el avance de un proyecto (solo lectura). */
+export const projectViewers = pgTable(
+  'project_viewers',
+  {
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.projectId, t.userId] }),
+    index('project_viewers_user_id_idx').on(t.userId),
+  ],
+);
+
 export const tasks = pgTable(
   'tasks',
   {
@@ -145,6 +162,8 @@ export const tasks = pgTable(
     /** Orden dentro de su proyecto y su columna (menor = más arriba). */
     position: doublePrecision('position').notNull(),
     checklist: jsonb('checklist').$type<ChecklistItem[]>().notNull().default([]),
+    /** Si el cliente la ve en el avance del proyecto. */
+    visibleToClient: boolean('visible_to_client').notNull().default(false),
     assigneeId: uuid('assignee_id').references(() => users.id, { onDelete: 'set null' }),
     createdBy: uuid('created_by')
       .notNull()

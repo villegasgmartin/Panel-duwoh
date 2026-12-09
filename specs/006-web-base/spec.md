@@ -1,9 +1,9 @@
 ---
 id: 006-web-base
 autor: martin
-estado: draft           # draft → approved → in-progress → done
-fecha: 2026-11-26
-depende-de: specs/000-fundaciones/spec.md (PR 3: auth en la API)
+estado: draft           # draft → approved → in-progress → done · on-hold = en pausa
+fecha: 2026-11-26 (revisada 2026-12-10)
+depende-de: specs/003-api-auth, specs/005-api-recursos, specs/007-api-rol-cliente
 pr: "feat(web): base"   # PR 6 de la spec 000
 ---
 
@@ -22,9 +22,9 @@ Todo convertido a TypeScript y sin Firebase. Queda lista la estructura (rutas, c
 
 ## Contexto
 
-Es el **PR 6** de la [spec 000](../000-fundaciones/spec.md). Va después de los PRs de la API (2 a 5), así que el login y el recupero se conectan contra la API real desde el principio, sin datos falsos.
+Es el **PR 6** de la [spec 000](../000-fundaciones/spec.md). Va después de los PRs de la API (2, 3, 5 y 5b), así que el login, el recupero y la invitación se conectan contra la API real desde el principio, sin datos falsos.
 
-> Borrador escrito por adelantado. Revisarlo contra lo que efectivamente se haya implementado en los PRs 2 a 5 antes de pasarlo a `approved`.
+> Revisada el 2026-12-10 contra lo implementado en la API: nombres reales de los schemas de `shared`, códigos de error del PR 3, invitaciones del PR 5 y rol `client` del PR 5b.
 
 ## Alcance
 
@@ -66,11 +66,13 @@ Ningún archivo nuevo supera ~300 líneas.
 | `/proyectos`, `/proyectos/:id` | Sesión | Ídem |
 | `/tareas` | Sesión | Ídem |
 | `/usuarios` | Solo `admin` | Ídem. Un `member` es redirigido a `/` |
+| `/avance` | Sesión, cualquier rol | Vista de avance del rol `client` ([spec 007](../007-api-rol-cliente/spec.md)). En este PR, `EmptyState`; el contenido va en el PR 7 |
 | `*` | — | Redirige a `/` |
 
 - Las secciones se cargan con `lazy()` (como en CodeDesk).
 - Recargar en cualquier ruta mantiene la sección (el `vercel.json` ya redirige todo a `index.html`).
 - Si la sesión venció, se vuelve a `/login` y, tras ingresar, se regresa a la ruta donde estaba.
+- **Rol `client`:** después del login va a `/avance`. Todas las rutas del equipo (`/`, `/clientes`, `/proyectos`, `/tareas`, `/usuarios`) lo redirigen a `/avance`, y no ve el menú del panel: solo su vista, el cambio de tema y el perfil.
 
 ### 4. Capa de datos (`src/api/`)
 
@@ -78,26 +80,32 @@ Ningún archivo nuevo supera ~300 líneas.
   - `credentials: 'include'`, base `VITE_API_URL` (validada con Zod al iniciar la app).
   - Errores parseados con `apiErrorSchema` de `@duwoh/shared` → `ApiRequestError` con `code`, `message` y `status`.
   - Ante un **401**: un único `POST /auth/refresh` compartido entre las peticiones simultáneas y reintento de la original. Si el refresh falla, emite "sesión vencida" → redirección a `/login`.
-- `auth.ts` — `login`, `logout`, `getMe`, `forgotPassword`, `resetPassword`, `acceptInvitation`.
+  - Si el refresh responde `401 SESSION_STALE` (otra pestaña renovó la sesión un instante antes, PR 3), no es un vencimiento: reintenta la petición original una vez con las cookies nuevas.
+  - `429 RATE_LIMITED`: muestra el mensaje de la API y cuántos minutos esperar (cabecera `retry-after`).
+- `auth.ts` — `login`, `logout`, `getMe`, `forgotPassword`, `resetPassword`, `acceptInvitation`, `changePassword`.
 - Los componentes nunca llaman a `fetch`: usan estos módulos.
 
-**Contrato en `packages/shared`** (ya creado en los PRs 2 y 3; el front lo reusa, no lo duplica):
+**Contrato en `packages/shared`** (ya creado en los PRs de la API; el front lo reusa, no lo duplica):
 
-- `loginRequestSchema` (email, password), `forgotPasswordRequestSchema`, `resetPasswordRequestSchema` (token, password) del PR 3, y el schema de aceptar invitación del PR 5.
-- `passwordSchema` + `checkPasswordStrength()` (PR 2): mínimo 12 caracteres y zxcvbn ≥ 3. En el front, los diccionarios de zxcvbn se cargan de forma diferida, solo en las pantallas de restablecer y de invitación.
-- `meResponseSchema`: id, email, nombre, rol.
+- Requests: `loginRequestSchema`, `forgotPasswordRequestSchema`, `resetPasswordRequestSchema`, `changePasswordRequestSchema` (PR 3) y `acceptInvitationRequestSchema` (PR 5).
+- Respuesta de `/me` y del login: `authUserResponseSchema` → `{ user: { id, email, name, role } }`.
+- Roles: `ROLES`, `ROLE_LABELS` e `isStaffRole` (PR 5b).
+- Errores: `apiErrorSchema`, `AUTH_ERRORS` y `RESOURCE_ERRORS`.
+- Contraseña: `passwordSchema` y `checkPasswordStrength()` desde `@duwoh/shared/password-strength`: mínimo 12 caracteres y zxcvbn ≥ 3. En el front, los diccionarios de zxcvbn se cargan de forma diferida, solo en las pantallas de restablecer, invitación y cambio de contraseña.
 
 ### 5. Sesión
 
 - `SessionProvider` + `useSession()`: `status` (`loading` · `authenticated` · `anonymous`), `user`, `login()`, `logout()`. Al iniciar consulta `GET /me`.
+- **Perfil:** el menú de perfil permite cambiar la contraseña (`PATCH /me/password`), con el mismo medidor de fortaleza. Al cambiarla, la API cierra las otras sesiones; la actual sigue.
 - Para probar en local se usan los admins del seed (`npm run db:seed`) y usuarios `member` creados con la API.
 
 ### 6. Menú según rol
 
-| Sección | `admin` | `member` |
-| --- | --- | --- |
-| Inicio, Clientes, Proyectos, Tareas | Sí | Sí |
-| Usuarios | Sí | No |
+| Sección | `admin` | `member` | `client` |
+| --- | --- | --- | --- |
+| Inicio, Clientes, Proyectos, Tareas | Sí | Sí | No (sin menú) |
+| Usuarios | Sí | No | No |
+| Avance | No en el menú (se llega desde cada proyecto en el PR 7) | Ídem | Es su única pantalla |
 
 El menú oculta; la ruta `/usuarios` además redirige. La protección real sigue estando en la API.
 
@@ -127,7 +135,8 @@ El menú oculta; la ruta `/usuarios` además redirige. La protección real sigue
 ### 8. Calidad y tests (Vitest + Testing Library, `jsdom`)
 
 - **Cliente HTTP:** un 401 dispara un solo refresh aunque haya varias peticiones a la vez; si el refresh funciona, reintenta; si falla, emite sesión vencida; los errores se parsean con la forma `{ error: { code, message } }`.
-- **Guards:** sin sesión → `/login`; con sesión en `/login` → `/`; `member` en `/usuarios` → `/`.
+- **Guards:** sin sesión → `/login`; con sesión en `/login` → `/`; `member` en `/usuarios` → `/`; `client` en cualquier ruta del equipo → `/avance`.
+- **Cambio de contraseña:** exige la actual, valida la nueva con el medidor y muestra el error de la API si la actual no coincide.
 - **Menú:** `admin` ve Usuarios y `member` no.
 - **Login:** validación de email y contraseña vacíos; muestra el error que devuelve la API.
 - **Restablecer:** rechaza contraseñas de menos de 12 caracteres o débiles; las dos contraseñas tienen que coincidir.
@@ -137,6 +146,7 @@ El menú oculta; la ruta `/usuarios` además redirige. La protección real sigue
 ## Fuera de alcance
 
 - Contenido de Clientes, Proyectos, Tareas y Usuarios (PR 7, `feat(web): secciones`).
+- Vista de avance para el rol `client` ([spec 007](../007-api-rol-cliente/spec.md)): va en el PR 7. Desde este PR, un usuario `client` que inicia sesión no ve el menú ni las secciones del panel; las rutas del equipo lo redirigen a su vista de avance.
 - Endpoints de la API: auth y recursos (PRs 2, 3 y 5).
 - Botón "Ingresar con Google" y manejo de `?error=google_…`: la [spec 004](../004-api-google/spec.md) está en pausa. Se agregan cuando se retome.
 - PWA / funcionamiento offline.
@@ -149,6 +159,7 @@ El menú oculta; la ruta `/usuarios` además redirige. La protección real sigue
 - [ ] Se ingresa con email/contraseña contra la API real, como admin o como member, y se navega el layout completo: menú, encabezado con saludo y reloj, perfil y cierre de sesión.
 - [ ] El recupero de contraseña funciona de punta a punta (pedido → email → restablecer).
 - [ ] Un usuario invitado elige su contraseña desde el enlace del email y después entra.
+- [ ] Un usuario `client` entra y ve solo `/avance`, sin el menú del panel.
 - [ ] Modo claro y oscuro funcionan y la preferencia se recuerda.
 - [ ] Cada sección tiene su URL; recargar no saca de la sección; un `member` no ve ni puede abrir `/usuarios`.
 - [ ] Las pantallas de recupero y restablecimiento validan con las mismas reglas que va a usar la API (schemas de `@duwoh/shared`).
@@ -158,6 +169,7 @@ El menú oculta; la ruta `/usuarios` además redirige. La protección real sigue
 - [ ] Lint, typecheck y tests en verde.
 
 ## Preguntas abiertas
+
 
 1. ~~Colores del tema~~ **Decidido (Martin, 2026-11-26):** se usan los colores de Duwoh, con tema claro y oscuro. Colores tomados de los logos:
    - violeta `#2E1941`;
@@ -169,5 +181,5 @@ El menú oculta; la ruta `/usuarios` además redirige. La protección real sigue
    - **Login:** siempre oscuro, sobre violeta, con el logo oficial.
    - Se mantiene la estructura de `palette.app` de CodeDesk; solo cambian los valores.
    - Todo par texto/fondo cumple contraste WCAG AA (4.5:1).
-2. **Textos del panel de marca del Login:** propuesta: "Clientes y dominios", "Proyectos por equipo", "Tareas con checklist". ¿Van esos?
-3. **Guardar los logos en el repo:** se agregan a `apps/web/src/assets/brand/` en este PR. Hasta entonces quedan en el zip.
+2. ~~Textos del panel de marca del Login~~ **Decidido (2026-12-10):** "Clientes y dominios", "Proyectos por equipo", "Tareas con checklist".
+3. ~~Guardar los logos en el repo~~ **Decidido (2026-12-10):** Martin descomprime el zip en `apps/web/src/assets/brand/originals/`. En este PR se exportan al tamaño y los nombres de la tabla de Marca; los originales no se commitean (quedan en `.gitignore`).

@@ -7,8 +7,9 @@ describe('roleSchema', () => {
     expect(roleSchema.parse('member')).toBe('member');
   });
 
-  it('rechaza roles desconocidos', () => {
-    expect(roleSchema.safeParse('client').success).toBe(false);
+  it('acepta client (spec 007) y rechaza roles desconocidos', () => {
+    expect(roleSchema.safeParse('client').success).toBe(true);
+    expect(roleSchema.safeParse('owner').success).toBe(false);
   });
 });
 

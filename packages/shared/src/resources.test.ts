@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { domainSchema, taxIdSchema } from './clients.js';
+import { progressPercent } from './portal.js';
 import { hexColorSchema } from './projects.js';
 import { checklistSchema } from './tasks.js';
 
@@ -43,5 +44,14 @@ describe('checklistSchema', () => {
       ]).success,
     ).toBe(false);
     expect(checklistSchema.safeParse([{ id: 'a', text: '  ', done: false }]).success).toBe(false);
+  });
+});
+
+describe('progressPercent', () => {
+  it('redondea hacia abajo: 100 solo con todas completas', () => {
+    expect(progressPercent(199, 200)).toBe(99);
+    expect(progressPercent(2, 3)).toBe(66);
+    expect(progressPercent(3, 3)).toBe(100);
+    expect(progressPercent(0, 0)).toBe(0);
   });
 });
