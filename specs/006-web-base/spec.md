@@ -3,7 +3,7 @@ id: 006-web-base
 autor: martin
 estado: draft           # draft → approved → in-progress → done
 fecha: 2026-11-26
-depende-de: specs/000-fundaciones/spec.md (PRs 3 y 4: auth y Google en la API)
+depende-de: specs/000-fundaciones/spec.md (PR 3: auth en la API)
 pr: "feat(web): base"   # PR 6 de la spec 000
 ---
 
@@ -22,7 +22,7 @@ Todo convertido a TypeScript y sin Firebase. Queda lista la estructura (rutas, c
 
 ## Contexto
 
-Es el **PR 6** de la [spec 000](../000-fundaciones/spec.md). Va después de los PRs de la API (2 a 5), así que el login, el recupero y Google se conectan contra la API real desde el principio, sin datos falsos.
+Es el **PR 6** de la [spec 000](../000-fundaciones/spec.md). Va después de los PRs de la API (2 a 5), así que el login y el recupero se conectan contra la API real desde el principio, sin datos falsos.
 
 > Borrador escrito por adelantado. Revisarlo contra lo que efectivamente se haya implementado en los PRs 2 a 5 antes de pasarlo a `approved`.
 
@@ -57,7 +57,7 @@ Ningún archivo nuevo supera ~300 líneas.
 
 | Ruta | Acceso | Contenido en este PR |
 | --- | --- | --- |
-| `/login` | Solo sin sesión | Login con email/contraseña y botón "Ingresar con Google" (link a `GET /auth/google`) |
+| `/login` | Solo sin sesión | Login con email/contraseña. **Sin botón "Ingresar con Google"**: la spec 004 está en pausa |
 | `/recuperar` | Solo sin sesión | Pedido de recupero. Siempre muestra el mismo mensaje de "si el email existe, te llegó un correo" |
 | `/restablecer/:token` | Solo sin sesión | Nueva contraseña + confirmación, con medidor de fortaleza |
 | `/` | Sesión | Inicio: saludo y `EmptyState` |
@@ -77,7 +77,7 @@ Ningún archivo nuevo supera ~300 líneas.
   - `credentials: 'include'`, base `VITE_API_URL` (validada con Zod al iniciar la app).
   - Errores parseados con `apiErrorSchema` de `@duwoh/shared` → `ApiRequestError` con `code`, `message` y `status`.
   - Ante un **401**: un único `POST /auth/refresh` compartido entre las peticiones simultáneas y reintento de la original. Si el refresh falla, emite "sesión vencida" → redirección a `/login`.
-- `auth.ts` — `login`, `logout`, `getMe`, `forgotPassword`, `resetPassword`, `googleLoginUrl`.
+- `auth.ts` — `login`, `logout`, `getMe`, `forgotPassword`, `resetPassword`.
 - Los componentes nunca llaman a `fetch`: usan estos módulos.
 
 **Contrato en `packages/shared`** (ya creado en los PRs 2 y 3; el front lo reusa, no lo duplica):
@@ -136,7 +136,8 @@ El menú oculta; la ruta `/usuarios` además redirige. La protección real sigue
 ## Fuera de alcance
 
 - Contenido de Clientes, Proyectos, Tareas y Usuarios (PR 7, `feat(web): secciones`).
-- Endpoints de la API: auth, Google, recursos (PRs 2 a 5).
+- Endpoints de la API: auth y recursos (PRs 2, 3 y 5).
+- Botón "Ingresar con Google" y manejo de `?error=google_…`: la [spec 004](../004-api-google/spec.md) está en pausa. Se agregan cuando se retome.
 - PWA / funcionamiento offline.
 - Foto de perfil.
 - Borrar `legacy/`: se borra en el PR 7.
@@ -144,7 +145,7 @@ El menú oculta; la ruta `/usuarios` además redirige. La protección real sigue
 ## Criterios de aceptación
 
 - [ ] `npm run dev` muestra el Login con el estilo de CodeDesk y la marca Duwoh.
-- [ ] Se ingresa con email/contraseña y con Google contra la API real, como admin o como member, y se navega el layout completo: menú, encabezado con saludo y reloj, perfil y cierre de sesión.
+- [ ] Se ingresa con email/contraseña contra la API real, como admin o como member, y se navega el layout completo: menú, encabezado con saludo y reloj, perfil y cierre de sesión.
 - [ ] El recupero de contraseña funciona de punta a punta (pedido → email → restablecer).
 - [ ] Modo claro y oscuro funcionan y la preferencia se recuerda.
 - [ ] Cada sección tiene su URL; recargar no saca de la sección; un `member` no ve ni puede abrir `/usuarios`.

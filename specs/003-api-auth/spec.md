@@ -1,7 +1,7 @@
 ---
 id: 003-api-auth
 autor: martin
-estado: in-progress         # draft → approved → in-progress → done
+estado: done                # draft → approved → in-progress → done
 fecha: 2026-12-09
 depende-de: specs/002-api-base/spec.md
 pr: "feat(api): auth"   # PR 3 de la spec 000
