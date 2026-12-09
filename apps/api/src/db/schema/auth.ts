@@ -38,6 +38,10 @@ export const sessions = pgTable(
   ],
 );
 
+/** `reset`: recupero de contraseña (15 min). `invitation`: alta de un usuario nuevo (48 h). */
+export const userTokenPurpose = pgEnum('user_token_purpose', ['reset', 'invitation']);
+
+/** Tokens de un solo uso que llegan por email: recupero de contraseña e invitaciones. */
 export const passwordResetTokens = pgTable(
   'password_reset_tokens',
   {
@@ -47,6 +51,7 @@ export const passwordResetTokens = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     /** SHA-256 del token enviado por email. */
     tokenHash: text('token_hash').notNull(),
+    purpose: userTokenPurpose('purpose').notNull().default('reset'),
     expiresAt: timestamptz('expires_at').notNull(),
     usedAt: timestamptz('used_at'),
     createdAt: timestamptz('created_at').notNull(),

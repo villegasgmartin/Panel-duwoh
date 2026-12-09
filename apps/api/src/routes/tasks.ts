@@ -1,0 +1,170 @@
+import {
+  createTaskRequestSchema,
+  listTasksQuerySchema,
+  reorderTasksRequestSchema,
+  updateTaskRequestSchema,
+  type TaskListResponse,
+  type TaskResponse,
+} from '@duwoh/shared';
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import {
+  accessibleProject,
+  isAdmin,
+  notFound,
+  parseId,
+  visibleTasks,
+} from '../auth/permissions.js';
+import { requireAuth, type AuthContext } from '../auth/plugin.js';
+import { projects, tasks } from '../db/schema/index.js';
+import { containsPattern } from '../lib/db-errors.js';
+import { parseBody } from '../lib/validation.js';
+import { assertAssignable, loadTasks, topPosition } from '../resources/tasks.js';
+import type { RouteDeps } from './deps.js';
+
+/** Tablero global: agrupadas por proyecto y, dentro de cada uno, por columna y posición. */
+const boardOrder = [
+  asc(projects.name),
+  asc(projects.id),
+  asc(tasks.status),
+  asc(tasks.position),
+  desc(tasks.createdAt),
+];
+
+export function taskRoutes(app: FastifyInstance, deps: RouteDeps): void {
+  const { db, authenticate } = deps;
+  const withSession = { preHandler: authenticate };
+
+  /** Tarea puntual. Admin: también de proyectos archivados. Si no está a su alcance, 404. */
+  async function findTask(auth: AuthContext, id: string, action: 'view' | 'edit' | 'delete') {
+    const [row] = await db
+      .select({ id: tasks.id, projectId: tasks.projectId, status: tasks.status })
+      .from(tasks)
+      .innerJoin(projects, eq(projects.id, tasks.projectId))
+      .where(and(eq(tasks.id, id), visibleTasks(db, auth, action, true)));
+    if (!row) throw notFound('La tarea');
+    return row;
+  }
+
+  async function getTask(id: string): Promise<TaskResponse> {
+    const [task] = await loadTasks(db, eq(tasks.id, id), []);
+    if (!task) throw notFound('La tarea');
+    return { task };
+  }
+
+  /** El usuario tiene que ser admin o miembro del proyecto (no alcanza con ser responsable de una tarea). */
+  async function assertProjectAccess(auth: AuthContext, projectId: string): Promise<void> {
+    const [row] = await db
+      .select({ id: projects.id })
+      .from(projects)
+      .where(and(eq(projects.id, projectId), accessibleProject(db, auth)));
+    if (!row) throw notFound('El proyecto');
+  }
+
+  app.get('/tasks', withSession, async (request): Promise<TaskListResponse> => {
+    const auth = requireAuth(request);
+    const query = parseBody(listTasksQuerySchema, request.query);
+    const pattern = query.q ? containsPattern(query.q) : undefined;
+    const where = and(
+      visibleTasks(db, auth, 'view'),
+      query.projectId ? eq(tasks.projectId, query.projectId) : undefined,
+      query.status ? eq(tasks.status, query.status) : undefined,
+      query.assigneeId ? eq(tasks.assigneeId, query.assigneeId) : undefined,
+      query.mine ? eq(tasks.assigneeId, auth.user.id) : undefined,
+      pattern
+        ? or(
+            ilike(tasks.title, pattern),
+            ilike(tasks.description, pattern),
+            sql`exists (select 1 from jsonb_array_elements(${tasks.checklist}) as item where item->>'text' ilike ${pattern})`,
+          )
+        : undefined,
+    );
+    return { tasks: await loadTasks(db, where, boardOrder) };
+  });
+
+  app.get('/projects/:id/tasks', withSession, async (request): Promise<TaskListResponse> => {
+    const auth = requireAuth(request);
+    const projectId = parseId((request.params as { id?: unknown }).id, 'El proyecto');
+    await assertProjectAccess(auth, projectId);
+    const list = await loadTasks(db, eq(tasks.projectId, projectId), [
+      asc(tasks.status),
+      asc(tasks.position),
+      desc(tasks.createdAt),
+    ]);
+    return { tasks: list };
+  });
+
+  app.post('/projects/:id/tasks', withSession, async (request, reply) => {
+    const auth = requireAuth(request);
+    const projectId = parseId((request.params as { id?: unknown }).id, 'El proyecto');
+    await assertProjectAccess(auth, projectId);
+    const body = parseBody(createTaskRequestSchema, request.body);
+    if (body.assigneeId) await assertAssignable(db, body.assigneeId);
+
+    const status = body.status ?? 'en_progreso';
+    const [created] = await db
+      .insert(tasks)
+      .values({
+        ...body,
+        status,
+        projectId,
+        position: await topPosition(db, projectId, status),
+        // Lo pone la API, nunca el body.
+        createdBy: auth.user.id,
+      })
+      .returning({ id: tasks.id });
+    if (!created) throw new Error('no se pudo crear la tarea');
+    return reply.code(201).send(await getTask(created.id));
+  });
+
+  app.patch('/tasks/order', withSession, async (request, reply) => {
+    const auth = requireAuth(request);
+    const { items } = parseBody(reorderTasksRequestSchema, request.body);
+    const ids = items.map((item) => item.id);
+
+    await db.transaction(async (tx) => {
+      const editable = await tx
+        .select({ id: tasks.id })
+        .from(tasks)
+        .innerJoin(projects, eq(projects.id, tasks.projectId))
+        .where(and(inArray(tasks.id, ids), visibleTasks(db, auth, 'edit', isAdmin(auth))));
+      // Si alguna no está a su alcance, falla todo el lote.
+      if (editable.length !== ids.length) throw notFound('Alguna tarea');
+      for (const item of items) {
+        await tx
+          .update(tasks)
+          .set({ status: item.status, position: item.position })
+          .where(eq(tasks.id, item.id));
+      }
+    });
+    return reply.code(204).send();
+  });
+
+  app.patch('/tasks/:id', withSession, async (request): Promise<TaskResponse> => {
+    const auth = requireAuth(request);
+    const id = parseId((request.params as { id?: unknown }).id, 'La tarea');
+    const current = await findTask(auth, id, 'edit');
+    const body = parseBody(updateTaskRequestSchema, request.body);
+    if (body.assigneeId) await assertAssignable(db, body.assigneeId);
+
+    // Si cambia de columna, va arriba de la nueva (como en CodeDesk).
+    const moved = body.status !== undefined && body.status !== current.status;
+    const changes = {
+      ...body,
+      ...(moved &&
+        body.status && { position: await topPosition(db, current.projectId, body.status) }),
+    };
+    if (Object.values(changes).some((value) => value !== undefined)) {
+      await db.update(tasks).set(changes).where(eq(tasks.id, id));
+    }
+    return getTask(id);
+  });
+
+  app.delete('/tasks/:id', withSession, async (request, reply) => {
+    const auth = requireAuth(request);
+    const id = parseId((request.params as { id?: unknown }).id, 'La tarea');
+    await findTask(auth, id, 'delete');
+    await db.delete(tasks).where(eq(tasks.id, id));
+    return reply.code(204).send();
+  });
+}

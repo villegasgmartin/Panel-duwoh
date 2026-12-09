@@ -10,8 +10,12 @@ import { LOCAL_MAIL_DIR, createFileMailer, createResendMailer, type Mailer } fro
 import { systemClock, type Clock } from './lib/tokens.js';
 import { registerErrorHandling } from './plugins/errors.js';
 import { authRoutes } from './routes/auth.js';
+import { clientRoutes } from './routes/clients.js';
 import { healthRoutes } from './routes/health.js';
 import { meRoutes } from './routes/me.js';
+import { projectRoutes } from './routes/projects.js';
+import { taskRoutes } from './routes/tasks.js';
+import { userRoutes } from './routes/users.js';
 
 export interface AppDeps {
   config: AppConfig;
@@ -87,6 +91,10 @@ export async function buildApp(deps: AppDeps) {
   const routeDeps = { config, db, clock, mailer, background, authenticate };
   authRoutes(app, routeDeps);
   meRoutes(app, routeDeps);
+  userRoutes(app, routeDeps);
+  clientRoutes(app, routeDeps);
+  projectRoutes(app, routeDeps);
+  taskRoutes(app, routeDeps);
 
   return app;
 }

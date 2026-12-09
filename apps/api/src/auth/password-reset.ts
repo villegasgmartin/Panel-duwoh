@@ -1,29 +1,50 @@
 import { and, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 import type { Database } from '../db/client.js';
-import { passwordResetTokens, users } from '../db/schema/index.js';
+import { passwordResetTokens, users, type userTokenPurpose } from '../db/schema/index.js';
 import type { MailMessage } from '../lib/mailer.js';
 import { MINUTE, addMs, randomToken, sha256 } from '../lib/tokens.js';
 import { revokeAllSessions } from './sessions.js';
 
 export const RESET_TOKEN_TTL_MS = 15 * MINUTE;
 
-/** Invalida los tokens pendientes del usuario y crea uno nuevo. Devuelve el token en claro (va solo al email). */
-export async function issueResetToken(db: Database, userId: string, now: Date): Promise<string> {
+export type UserTokenPurpose = (typeof userTokenPurpose.enumValues)[number];
+
+/**
+ * Invalida los tokens pendientes del usuario con ese propósito y crea uno nuevo.
+ * Devuelve el token en claro: va solo al email.
+ */
+export async function issueUserToken(
+  db: Database,
+  userId: string,
+  purpose: UserTokenPurpose,
+  ttlMs: number,
+  now: Date,
+): Promise<string> {
   const token = randomToken();
   await db.transaction(async (tx) => {
     await tx
       .update(passwordResetTokens)
       .set({ usedAt: now })
-      .where(and(eq(passwordResetTokens.userId, userId), isNull(passwordResetTokens.usedAt)));
+      .where(
+        and(
+          eq(passwordResetTokens.userId, userId),
+          eq(passwordResetTokens.purpose, purpose),
+          isNull(passwordResetTokens.usedAt),
+        ),
+      );
     await tx.insert(passwordResetTokens).values({
       userId,
       tokenHash: sha256(token),
-      expiresAt: addMs(now, RESET_TOKEN_TTL_MS),
+      purpose,
+      expiresAt: addMs(now, ttlMs),
       createdAt: now,
     });
   });
   return token;
 }
+
+export const issueResetToken = (db: Database, userId: string, now: Date) =>
+  issueUserToken(db, userId, 'reset', RESET_TOKEN_TTL_MS, now);
 
 /** Token vigente (sin usar, sin vencer) de un usuario activo con contraseña. */
 export async function findValidResetToken(db: Database, token: string, now: Date) {
@@ -39,6 +60,7 @@ export async function findValidResetToken(db: Database, token: string, now: Date
     .where(
       and(
         eq(passwordResetTokens.tokenHash, sha256(token)),
+        eq(passwordResetTokens.purpose, 'reset'),
         isNull(passwordResetTokens.usedAt),
         gt(passwordResetTokens.expiresAt, now),
         eq(users.isActive, true),
@@ -94,7 +116,7 @@ export function resetPasswordEmail(to: string, name: string, link: string): Mail
   return { to, subject, text, html };
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
