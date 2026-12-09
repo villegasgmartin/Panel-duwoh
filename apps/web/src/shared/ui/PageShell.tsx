@@ -13,11 +13,7 @@ export function PageAlert({
 }) {
   if (!message) return null;
   return (
-    <Alert
-      severity={severity}
-      {...(onClose ? { onClose } : {})}
-      sx={{ borderRadius: '18px', fontWeight: 700 }}
-    >
+    <Alert severity={severity} {...(onClose ? { onClose } : {})} sx={{ borderRadius: '10px' }}>
       {message}
     </Alert>
   );

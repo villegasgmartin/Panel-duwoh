@@ -28,7 +28,7 @@ export function fakeSession(overrides: Partial<SessionValue> = {}): SessionValue
 /** Muestra la ruta actual para poder afirmar redirecciones. */
 export function LocationProbe() {
   const location = useLocation();
-  return <div data-testid="location">{location.pathname}</div>;
+  return <div data-testid="location">{`${location.pathname}${location.search}`}</div>;
 }
 
 export function renderWithProviders(

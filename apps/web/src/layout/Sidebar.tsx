@@ -1,10 +1,9 @@
 import type { Role } from '@duwoh/shared';
 import { Box, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import { NavLink, useLocation } from 'react-router-dom';
 import { isSectionActive, sectionsFor } from '../app/sections';
 import { BrandLogo } from './BrandLogo';
-import { vClamp } from './layoutStyles';
 
 export function Sidebar({ role, onNavigate }: { role: Role; onNavigate?: () => void }) {
   const theme = useTheme();
@@ -23,36 +22,17 @@ export function Sidebar({ role, onNavigate }: { role: Role; onNavigate?: () => v
       <Box
         sx={{
           flexShrink: 0,
-          position: 'relative',
-          display: 'grid',
-          placeItems: 'center',
-          px: 2.5,
-          py: vClamp(16, 3, 28),
-          borderBottom: `1px solid ${theme.palette.app.borderSoft}`,
-          overflow: 'hidden',
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            width: '85%',
-            height: '75%',
-            borderRadius: '50%',
-            background: `radial-gradient(closest-side, ${alpha(theme.palette.app.accent, dark ? 0.16 : 0.22)}, transparent)`,
-            filter: 'blur(6px)',
-          },
+          display: 'flex',
+          alignItems: 'baseline',
+          gap: 1,
+          px: 3,
+          height: { xs: 64, md: 72 },
+          alignContent: 'center',
+          flexWrap: 'wrap',
         }}
       >
-        <BrandLogo sx={{ position: 'relative', width: vClamp(120, 18, 168) }} />
-        <Typography
-          sx={{
-            position: 'relative',
-            mt: 0.8,
-            fontSize: '0.7rem',
-            fontWeight: 800,
-            letterSpacing: 2,
-            textTransform: 'uppercase',
-            color: theme.palette.app.secondary,
-          }}
-        >
+        <BrandLogo sx={{ width: 104 }} />
+        <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.app.muted }}>
           Panel
         </Typography>
       </Box>
@@ -60,7 +40,7 @@ export function Sidebar({ role, onNavigate }: { role: Role; onNavigate?: () => v
       <Box
         component="nav"
         aria-label="Secciones"
-        sx={{ flex: 1, overflowY: 'auto', px: 1.5, py: vClamp(8, 1.6, 16) }}
+        sx={{ flex: 1, overflowY: 'auto', px: 1.5, py: 1 }}
       >
         <List disablePadding>
           {sectionsFor(role).map((item) => {
@@ -74,40 +54,30 @@ export function Sidebar({ role, onNavigate }: { role: Role; onNavigate?: () => v
                 onClick={onNavigate}
                 selected={active}
                 sx={{
-                  position: 'relative',
-                  mb: 0.4,
-                  px: 1.4,
+                  mb: 0.25,
+                  px: 1.25,
                   py: 0,
-                  minHeight: vClamp(38, 5.4, 44),
-                  borderRadius: '12px',
-                  color: active ? theme.palette.primary.main : theme.palette.app.text,
-                  transition: 'background-color 0.18s ease, color 0.18s ease',
-                  '&::before': {
-                    content: '""',
-                    position: 'absolute',
-                    left: -12,
-                    top: '22%',
-                    bottom: '22%',
-                    width: 4,
-                    borderRadius: '0 4px 4px 0',
-                    backgroundColor: theme.palette.app.accent,
-                    opacity: active ? 1 : 0,
-                    transition: 'opacity 0.18s ease',
+                  minHeight: 36,
+                  borderRadius: '8px',
+                  color: active ? theme.palette.app.text : theme.palette.app.secondary,
+                  transition: 'background-color 140ms ease-out, color 140ms ease-out',
+                  '&:hover': {
+                    backgroundColor: theme.palette.app.surfaceSoft,
+                    color: theme.palette.app.text,
                   },
-                  '&:hover': { backgroundColor: theme.palette.app.surfaceSoft },
                   '&.Mui-selected, &.Mui-selected:hover': {
-                    backgroundColor: theme.palette.app.primarySoft,
+                    backgroundColor: theme.palette.app.surfaceSoft,
+                    boxShadow: dark
+                      ? 'inset 0 1px 0 rgba(255,255,255,0.06)'
+                      : `inset 0 0 0 1px ${theme.palette.app.borderSoft}`,
                   },
-                  '&:hover .nav-icon': { color: theme.palette.primary.main },
                 }}
               >
                 <ListItemIcon
-                  className="nav-icon"
                   sx={{
-                    minWidth: 36,
-                    color: active ? theme.palette.primary.main : theme.palette.app.secondary,
-                    transition: 'color 0.18s ease',
-                    '& svg': { fontSize: 21 },
+                    minWidth: 28,
+                    color: active ? theme.palette.primary.main : theme.palette.app.muted,
+                    '& svg': { fontSize: 18 },
                   }}
                 >
                   {item.icon}
@@ -118,7 +88,7 @@ export function Sidebar({ role, onNavigate }: { role: Role; onNavigate?: () => v
                   slotProps={{
                     primary: {
                       noWrap: true,
-                      sx: { fontWeight: active ? 800 : 600, fontSize: '0.92rem' },
+                      sx: { fontWeight: 500, fontSize: '0.875rem' },
                     },
                   }}
                 />

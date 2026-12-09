@@ -2,11 +2,12 @@ import { Box, Typography, type SxProps, type Theme } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 import { Stack } from './Stack';
-import { getSoftBackground } from './styles';
 
 interface InfoBoxProps {
   icon?: ReactNode;
+  /** El valor. */
   title?: ReactNode;
+  /** La etiqueta: se muestra arriba del valor, chica y apagada. */
   subtitle?: ReactNode;
   /** Cantidad de líneas del título antes de cortar con "…". Sin valor: una línea. */
   clamp?: number;
@@ -14,33 +15,38 @@ interface InfoBoxProps {
   children?: ReactNode;
 }
 
+/** Dato de una ficha: etiqueta arriba, valor abajo, ícono opcional a la izquierda. Sin caja. */
 export function InfoBox({ icon, title, subtitle, clamp, sx, children }: InfoBoxProps) {
   const theme = useTheme();
+  const { app } = theme.palette;
   return (
     <Stack
       direction="row"
       alignItems="flex-start"
-      spacing={1.2}
+      spacing={1.25}
       sx={[
         {
-          borderRadius: '18px',
-          border: `1px solid ${theme.palette.app.borderSoft}`,
-          bgcolor: getSoftBackground(theme),
-          p: 1.45,
-          '& > svg': { color: theme.palette.app.secondary, fontSize: 20, mt: 0.1, flexShrink: 0 },
+          py: 0.5,
+          '& > svg': { color: app.muted, fontSize: 18, mt: subtitle ? 0.25 : 0.125, flexShrink: 0 },
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
     >
       {icon}
       <Box sx={{ flex: 1, minWidth: 0 }}>
+        {subtitle && (
+          <Typography sx={{ color: app.muted, fontSize: '0.75rem', lineHeight: 1.4 }}>
+            {subtitle}
+          </Typography>
+        )}
         {title && (
           <Typography
             noWrap={!clamp}
             sx={{
-              color: theme.palette.app.text,
-              fontSize: { xs: '0.84rem', md: '0.9rem' },
-              fontWeight: 900,
+              mt: subtitle ? 0.25 : 0,
+              color: app.text,
+              fontSize: '0.875rem',
+              lineHeight: 1.45,
               ...(clamp && {
                 display: '-webkit-box',
                 WebkitLineClamp: clamp,
@@ -51,18 +57,6 @@ export function InfoBox({ icon, title, subtitle, clamp, sx, children }: InfoBoxP
             }}
           >
             {title}
-          </Typography>
-        )}
-        {subtitle && (
-          <Typography
-            sx={{
-              mt: title ? 0.3 : 0,
-              color: theme.palette.app.secondary,
-              fontSize: '0.78rem',
-              fontWeight: 650,
-            }}
-          >
-            {subtitle}
           </Typography>
         )}
         {children}

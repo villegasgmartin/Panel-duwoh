@@ -40,7 +40,7 @@ export function PasswordStrengthMeter({
           '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 3 },
         }}
       />
-      <Typography sx={{ mt: 0.6, fontSize: '0.78rem', fontWeight: 700, color }}>
+      <Typography sx={{ mt: 0.6, fontSize: '0.78rem', fontWeight: 500, color }}>
         {LABELS[strength.score] ?? ''}
         {!strength.ok && strength.problems[0] ? ` · ${strength.problems[0]}` : ''}
       </Typography>

@@ -15,7 +15,7 @@ import {
   type SxProps,
   type Theme,
 } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import type { FormEvent, ReactNode } from 'react';
 import { Stack } from './Stack';
 import { getDialogPaperSx, getSoftBackground } from './styles';
@@ -96,7 +96,6 @@ export function AppDialog({
   contentSx,
 }: AppDialogProps) {
   const theme = useTheme();
-  const color = iconColor ?? theme.palette.primary.main;
 
   const body = (
     <>
@@ -110,13 +109,12 @@ export function AppDialog({
               <Avatar
                 variant="rounded"
                 sx={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: '13px',
-                  color,
-                  backgroundColor: alpha(color, 0.12),
-                  border: `1px solid ${alpha(color, 0.18)}`,
-                  '& svg': { fontSize: 21 },
+                  width: 36,
+                  height: 36,
+                  borderRadius: '10px',
+                  color: iconColor ?? theme.palette.app.secondary,
+                  backgroundColor: theme.palette.app.surfaceSoft,
+                  '& svg': { fontSize: 18 },
                 }}
               >
                 {icon}
@@ -127,8 +125,8 @@ export function AppDialog({
                 component="h2"
                 sx={{
                   color: theme.palette.app.text,
-                  fontSize: '1.08rem',
-                  fontWeight: 850,
+                  fontSize: '1.0625rem',
+                  fontWeight: 500,
                   lineHeight: 1.25,
                 }}
               >
@@ -139,8 +137,7 @@ export function AppDialog({
                   sx={{
                     mt: 0.25,
                     color: theme.palette.app.secondary,
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
+                    fontSize: '0.8125rem',
                   }}
                 >
                   {subtitle}
@@ -196,7 +193,7 @@ export function AppDialog({
 export function FormError({ message }: { message: string | null | undefined }) {
   if (!message) return null;
   return (
-    <Alert severity="error" sx={{ borderRadius: '14px', fontWeight: 700 }}>
+    <Alert severity="error" sx={{ borderRadius: '14px', fontWeight: 500 }}>
       {message}
     </Alert>
   );
@@ -233,8 +230,8 @@ export function FormDialog({
             sx={{
               minHeight: 40,
               px: 1.8,
-              borderRadius: '12px',
-              fontWeight: 750,
+              borderRadius: '10px',
+              fontWeight: 500,
               color: 'text.secondary',
             }}
           >
@@ -248,8 +245,8 @@ export function FormDialog({
             sx={{
               minHeight: 40,
               px: 2.2,
-              borderRadius: '12px',
-              fontWeight: 800,
+              borderRadius: '10px',
+              fontWeight: 500,
               boxShadow: 'none',
             }}
           >

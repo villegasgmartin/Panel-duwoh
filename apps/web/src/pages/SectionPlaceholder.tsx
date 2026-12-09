@@ -18,7 +18,7 @@ export function SectionPlaceholder({
       <EmptyState
         icon={<ConstructionRoundedIcon />}
         title="Próximamente"
-        text="Esta sección se está armando. Muy pronto vas a poder usarla desde acá."
+        text="Esta sección todavía se está armando"
       />
     </PageShell>
   );

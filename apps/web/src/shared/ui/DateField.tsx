@@ -68,14 +68,14 @@ export function DateField({
             fullWidth: true,
             size,
             sx: {
-              '& .MuiPickersOutlinedInput-root, & .MuiOutlinedInput-root': { borderRadius: '12px' },
+              '& .MuiPickersOutlinedInput-root, & .MuiOutlinedInput-root': { borderRadius: '10px' },
             },
           },
           openPickerButton: { sx: { color: theme.palette.app.secondary } },
           desktopPaper: {
             sx: {
               mt: 0.75,
-              borderRadius: '16px',
+              borderRadius: '12px',
               backgroundImage: 'none',
               backgroundColor: theme.palette.app.surface,
               border: `1px solid ${theme.palette.app.borderSoft}`,
@@ -85,8 +85,8 @@ export function DateField({
                   : '0 18px 50px rgba(46,25,65,0.14)',
             },
           },
-          calendarHeader: { sx: { '& .MuiPickersCalendarHeader-label': { fontWeight: 800 } } },
-          day: { sx: { fontWeight: 600, '&.Mui-selected': { fontWeight: 800 } } },
+          calendarHeader: { sx: { '& .MuiPickersCalendarHeader-label': { fontWeight: 500 } } },
+          day: { sx: { fontWeight: 500, '&.Mui-selected': { fontWeight: 500 } } },
         }}
       />
     </LocalizationProvider>

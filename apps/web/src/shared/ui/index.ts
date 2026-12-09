@@ -15,3 +15,6 @@ export * from './StatsGrid';
 export * from './styles';
 export * from './Toast';
 // DateField no se exporta acá: carga el datepicker y dayjs. Importarlo directo desde './DateField'.
+export * from './ProjectAvatar';
+export * from './ProjectSelect';
+export * from './RowList';

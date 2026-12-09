@@ -1,20 +1,10 @@
 import FilterAltOffRoundedIcon from '@mui/icons-material/FilterAltOffRounded';
-import FilterListRoundedIcon from '@mui/icons-material/FilterListRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import {
-  Button,
-  Card,
-  FormControl,
-  InputAdornment,
-  InputLabel,
-  Select,
-  TextField,
-} from '@mui/material';
+import { Button, FormControl, InputAdornment, InputLabel, Select, TextField } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useId, type ReactNode } from 'react';
-import { SectionLabel } from './SectionLabel';
 import { Stack } from './Stack';
-import { getCardStyles, getMenuProps, getSoftBackground } from './styles';
+import { getMenuProps } from './styles';
 
 interface FilterSelectProps {
   label: string;
@@ -43,9 +33,9 @@ export function FilterSelect({
         onChange={(event) => onChange(event.target.value)}
         MenuProps={getMenuProps(theme)}
         sx={{
-          borderRadius: '12px',
-          backgroundColor: getSoftBackground(theme),
-          '& .MuiSelect-select': { display: 'flex', alignItems: 'center', fontSize: '0.9rem' },
+          borderRadius: '10px',
+          backgroundColor: theme.palette.app.surface,
+          '& .MuiSelect-select': { display: 'flex', alignItems: 'center', fontSize: '0.875rem' },
         }}
       >
         {children}
@@ -64,7 +54,7 @@ interface SearchFieldProps {
 export function SearchField({
   value,
   onChange,
-  placeholder = 'Buscar…',
+  placeholder = 'Buscar',
   width = 300,
 }: SearchFieldProps) {
   const theme = useTheme();
@@ -77,10 +67,11 @@ export function SearchField({
       sx={{
         width: { xs: '100%', md: width },
         '& .MuiOutlinedInput-root': {
-          borderRadius: '12px',
-          backgroundColor: getSoftBackground(theme),
-          fontSize: '0.9rem',
+          borderRadius: '10px',
+          backgroundColor: theme.palette.app.surface,
+          fontSize: '0.875rem',
         },
+        '& .MuiInputAdornment-root svg': { fontSize: 18, color: theme.palette.app.muted },
       }}
       slotProps={{
         htmlInput: { 'aria-label': placeholder },
@@ -97,43 +88,47 @@ export function SearchField({
 }
 
 interface FilterBarProps {
+  /** Nombre accesible del grupo de filtros. */
   title?: string;
-  subtitle?: ReactNode;
-  onReset?: () => void;
+  onReset?: (() => void) | undefined;
   children: ReactNode;
 }
 
-export function FilterBar({ title = 'Filtros', subtitle, onReset, children }: FilterBarProps) {
+/** Fila de filtros sin tarjeta: búsqueda primero, selects a continuación y "Limpiar" al final. */
+export function FilterBar({ title = 'Filtros', onReset, children }: FilterBarProps) {
   const theme = useTheme();
   return (
-    <Card elevation={0} sx={{ ...getCardStyles(theme, '20px'), p: { xs: 1.5, md: 1.75 } }}>
-      <Stack
-        direction={{ xs: 'column', lg: 'row' }}
-        spacing={1.5}
-        alignItems={{ xs: 'stretch', lg: 'center' }}
-        justifyContent="space-between"
-      >
-        <SectionLabel icon={<FilterListRoundedIcon />} title={title} subtitle={subtitle} />
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={1.2}
-          alignItems={{ xs: 'stretch', md: 'center' }}
-          justifyContent="flex-end"
-          sx={{ flex: 1 }}
+    <Stack
+      role="group"
+      aria-label={title}
+      direction={{ xs: 'column', md: 'row' }}
+      spacing={1}
+      alignItems={{ xs: 'stretch', md: 'center' }}
+      flexWrap="wrap"
+      useFlexGap
+    >
+      {children}
+      {onReset && (
+        <Button
+          variant="text"
+          startIcon={<FilterAltOffRoundedIcon />}
+          onClick={onReset}
+          sx={{
+            height: 40,
+            px: 1.5,
+            borderRadius: '10px',
+            color: theme.palette.app.secondary,
+            whiteSpace: 'nowrap',
+            '& svg': { fontSize: 18 },
+            '&:hover': {
+              backgroundColor: theme.palette.app.surfaceSoft,
+              color: theme.palette.app.text,
+            },
+          }}
         >
-          {children}
-          {onReset && (
-            <Button
-              variant="outlined"
-              startIcon={<FilterAltOffRoundedIcon />}
-              onClick={onReset}
-              sx={{ height: 40, borderRadius: '12px', fontWeight: 800, whiteSpace: 'nowrap' }}
-            >
-              Limpiar
-            </Button>
-          )}
-        </Stack>
-      </Stack>
-    </Card>
+          Limpiar
+        </Button>
+      )}
+    </Stack>
   );
 }

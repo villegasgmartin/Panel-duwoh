@@ -1,7 +1,7 @@
 ---
 id: 007-api-rol-cliente
 autor: martin
-estado: in-progress     # draft → approved → in-progress → done · on-hold = en pausa
+estado: done            # draft → approved → in-progress → done · on-hold = en pausa
 fecha: 2026-12-10
 depende-de: specs/005-api-recursos/spec.md
 pr: "feat(api): rol client"   # PR 5b: después del PR 5, antes del front

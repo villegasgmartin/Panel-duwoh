@@ -1,5 +1,5 @@
 import { createTheme, type Theme } from '@mui/material/styles';
-import { darkColors, lightColors, type AppColors } from './palette';
+import { darkColors, lightColors, MONO_FONT, type AppColors } from './palette';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -32,9 +32,10 @@ export function getAppTheme(mode: ThemeMode): Theme {
     },
     typography: {
       fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
-      button: { textTransform: 'none', fontWeight: 700 },
+      button: { textTransform: 'none', fontWeight: 500 },
+      fontWeightBold: 500,
     },
-    shape: { borderRadius: 16 },
+    shape: { borderRadius: 10 },
     components: {
       MuiCssBaseline: {
         styleOverrides: {
@@ -48,19 +49,35 @@ export function getAppTheme(mode: ThemeMode): Theme {
             backgroundColor: c.background,
             color: c.text,
             overscrollBehavior: 'none',
+            fontFeatureSettings: '"cv11"',
+          },
+          'code, kbd, samp': { fontFamily: MONO_FONT },
+          ':focus-visible': {
+            outline: `2px solid ${c.primary}`,
+            outlineOffset: 2,
           },
           '#root': { width: '100%', minHeight: '100vh' },
           '::-webkit-scrollbar': { width: '8px', height: '8px' },
           '::-webkit-scrollbar-track': { background: c.background },
           '::-webkit-scrollbar-thumb': {
-            background: isDark ? '#3A2952' : '#D5CCE3',
+            background: isDark ? '#323136' : '#D9D8DD',
             borderRadius: '999px',
           },
         },
       },
       MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
-      MuiButton: { styleOverrides: { root: { borderRadius: '14px', boxShadow: 'none' } } },
-      MuiChip: { styleOverrides: { root: { fontWeight: 700 } } },
+      MuiButton: {
+        styleOverrides: {
+          root: {
+            borderRadius: '10px',
+            boxShadow: 'none',
+            transition:
+              'background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 120ms ease-out',
+            '&:active': { transform: 'scale(0.98)' },
+          },
+        },
+      },
+      MuiChip: { styleOverrides: { root: { fontWeight: 500, borderRadius: '6px' } } },
     },
   });
 }

@@ -64,7 +64,6 @@ export function ConfirmDialog({
             ...getDialogPaperSx(theme),
             ...dialogPaperMargins,
             overflow: 'hidden',
-            backgroundImage: `radial-gradient(360px 160px at 50% 0%, ${alpha(error, dark ? 0.16 : 0.08)}, transparent 70%)`,
           },
         },
       }}
@@ -73,15 +72,14 @@ export function ConfirmDialog({
         <Box
           sx={{
             mx: 'auto',
-            width: 56,
-            height: 56,
-            borderRadius: '50%',
+            width: 44,
+            height: 44,
+            borderRadius: '12px',
             display: 'grid',
             placeItems: 'center',
             color: error,
-            bgcolor: alpha(error, dark ? 0.18 : 0.1),
-            boxShadow: `0 0 0 8px ${alpha(error, dark ? 0.08 : 0.05)}, 0 0 0 16px ${alpha(error, dark ? 0.04 : 0.025)}`,
-            '& svg': { fontSize: 26 },
+            bgcolor: alpha(error, dark ? 0.14 : 0.08),
+            '& svg': { fontSize: 22 },
           }}
         >
           {icon}
@@ -90,11 +88,10 @@ export function ConfirmDialog({
         <Typography
           component="h2"
           sx={{
-            mt: 3,
+            mt: 2,
             color: theme.palette.app.text,
-            fontSize: '1.15rem',
-            fontWeight: 850,
-            letterSpacing: '-0.3px',
+            fontSize: '1.0625rem',
+            fontWeight: 500,
           }}
         >
           {title}
@@ -106,7 +103,7 @@ export function ConfirmDialog({
             maxWidth: 320,
             color: theme.palette.app.secondary,
             fontSize: '0.86rem',
-            fontWeight: 550,
+            fontWeight: 500,
             lineHeight: 1.5,
           }}
         >
@@ -130,7 +127,7 @@ export function ConfirmDialog({
                   sx={{
                     color: theme.palette.app.text,
                     fontSize: '0.9rem',
-                    fontWeight: 750,
+                    fontWeight: 500,
                     overflowWrap: 'anywhere',
                   }}
                 >
@@ -141,7 +138,7 @@ export function ConfirmDialog({
                     sx={{
                       mt: 0.25,
                       color: theme.palette.app.secondary,
-                      fontWeight: 600,
+                      fontWeight: 500,
                       fontSize: '0.78rem',
                     }}
                   >
@@ -154,7 +151,7 @@ export function ConfirmDialog({
         )}
 
         {irreversible && text !== IRREVERSIBLE && (
-          <Typography sx={{ mt: 1.5, fontSize: '0.74rem', fontWeight: 650, color: error }}>
+          <Typography sx={{ mt: 1.5, fontSize: '0.74rem', fontWeight: 500, color: error }}>
             {IRREVERSIBLE}
           </Typography>
         )}
@@ -168,7 +165,7 @@ export function ConfirmDialog({
           sx={{
             minHeight: 42,
             borderRadius: '12px',
-            fontWeight: 750,
+            fontWeight: 500,
             color: theme.palette.app.text,
             bgcolor: getSoftBackground(theme),
             border: `1px solid ${theme.palette.app.borderSoft}`,
@@ -185,13 +182,12 @@ export function ConfirmDialog({
           onClick={onConfirm}
           disabled={busy}
           sx={{
-            minHeight: 42,
-            borderRadius: '12px',
-            fontWeight: 800,
+            minHeight: 40,
+            borderRadius: '10px',
+            fontWeight: 500,
             color: '#fff',
-            background: 'linear-gradient(180deg, #EF4444 0%, #DC2626 100%)',
-            boxShadow: `0 8px 20px ${alpha('#DC2626', dark ? 0.35 : 0.28)}`,
-            '&:hover': { background: 'linear-gradient(180deg, #E53E3E 0%, #C81E1E 100%)' },
+            backgroundColor: '#DC2626',
+            '&:hover': { backgroundColor: '#C81E1E' },
             '&.Mui-disabled': { color: '#fff', opacity: 0.7 },
           }}
         >

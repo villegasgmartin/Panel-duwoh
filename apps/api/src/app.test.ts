@@ -90,3 +90,27 @@ describe('seguridad', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
 });
+
+describe('CORS', () => {
+  it.each(['PATCH', 'PUT', 'DELETE'])('el front puede mandar %s (preflight)', async (method) => {
+    const app = await buildTestApp({ db: database.db });
+    const res = await app.inject({
+      method: 'OPTIONS',
+      url: '/users/x',
+      headers: { origin: testConfig.webOrigin, 'access-control-request-method': method },
+    });
+    expect(res.statusCode).toBe(204);
+    expect(res.headers['access-control-allow-origin']).toBe(testConfig.webOrigin);
+    expect(String(res.headers['access-control-allow-methods'])).toContain(method);
+  });
+
+  it('otro origen no recibe permiso', async () => {
+    const app = await buildTestApp({ db: database.db });
+    const res = await app.inject({
+      method: 'OPTIONS',
+      url: '/users/x',
+      headers: { origin: 'https://otro.example', 'access-control-request-method': 'PATCH' },
+    });
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});

@@ -1,31 +1,13 @@
-import { Avatar, Box, Card, Chip, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 import { PrimaryButton } from './Buttons';
+import { TintChip } from './Chips';
 import { Stack } from './Stack';
-import { getCardStyles, getSoftBackground } from './styles';
-
-export function HeaderMiniChip({ label }: { label: string }) {
-  const theme = useTheme();
-  return (
-    <Chip
-      size="small"
-      label={label}
-      sx={{
-        height: 26,
-        borderRadius: '999px',
-        fontSize: '0.76rem',
-        backgroundColor: getSoftBackground(theme),
-        border: `1px solid ${theme.palette.app.borderSoft}`,
-        color: theme.palette.app.secondary,
-        fontWeight: 800,
-      }}
-    />
-  );
-}
 
 interface PageHeaderProps {
-  icon: ReactNode;
+  /** Se mantiene por compatibilidad; el título ya no lleva ícono. */
+  icon?: ReactNode;
   title: string;
   description?: ReactNode;
   chips?: string[];
@@ -35,8 +17,8 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
+/** Encabezado de página: título y descripción a la izquierda, la acción principal a la derecha. */
 export function PageHeader({
-  icon,
   title,
   description,
   chips = [],
@@ -45,78 +27,61 @@ export function PageHeader({
   actions,
 }: PageHeaderProps) {
   const theme = useTheme();
+  const { app } = theme.palette;
 
   return (
-    <Card elevation={0} sx={{ ...getCardStyles(theme, '22px'), p: { xs: 2, sm: 2.25, md: 2.5 } }}>
-      <Stack
-        direction={{ xs: 'column', lg: 'row' }}
-        alignItems={{ xs: 'stretch', lg: 'center' }}
-        justifyContent="space-between"
-        spacing={{ xs: 2, lg: 3 }}
-      >
-        <Stack direction="row" alignItems="flex-start" spacing={1.6} sx={{ flex: 1, minWidth: 0 }}>
-          <Avatar
-            variant="rounded"
+    <Stack
+      direction={{ xs: 'column', sm: 'row' }}
+      alignItems={{ xs: 'stretch', sm: 'flex-end' }}
+      justifyContent="space-between"
+      spacing={2}
+      sx={{ pt: { xs: 0.5, md: 1 } }}
+    >
+      <Box sx={{ minWidth: 0 }}>
+        <Typography
+          component="h1"
+          sx={{
+            color: app.text,
+            fontWeight: 500,
+            fontSize: { xs: '1.5rem', md: '1.75rem' },
+            lineHeight: 1.15,
+          }}
+        >
+          {title}
+        </Typography>
+
+        {description && (
+          <Typography
             sx={{
-              width: { xs: 40, md: 44 },
-              height: { xs: 40, md: 44 },
-              mt: 0.1,
-              borderRadius: '14px',
-              color: theme.palette.primary.main,
-              backgroundColor: theme.palette.app.primarySoft,
-              border: `1px solid ${theme.palette.app.borderSoft}`,
-              '& svg': { fontSize: { xs: 21, md: 23 } },
+              mt: 0.75,
+              color: app.secondary,
+              fontSize: '0.9375rem',
+              lineHeight: 1.5,
+              maxWidth: 640,
             }}
           >
-            {icon}
-          </Avatar>
+            {description}
+          </Typography>
+        )}
 
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              component="h1"
-              sx={{
-                color: theme.palette.app.text,
-                fontWeight: 850,
-                letterSpacing: '-0.4px',
-                fontSize: { xs: '1.25rem', sm: '1.4rem', md: '1.55rem' },
-                lineHeight: 1.15,
-              }}
-            >
-              {title}
-            </Typography>
+        {chips.length > 0 && (
+          <Stack direction="row" spacing={0.75} flexWrap="wrap" sx={{ mt: 1.5, rowGap: 0.75 }}>
+            {chips.map((label) => (
+              <TintChip key={label} label={label} color={app.secondary} />
+            ))}
+          </Stack>
+        )}
+      </Box>
 
-            {description && (
-              <Typography
-                sx={{
-                  mt: 0.5,
-                  color: theme.palette.app.secondary,
-                  fontSize: { xs: '0.85rem', md: '0.9rem' },
-                  lineHeight: 1.55,
-                  fontWeight: 600,
-                  maxWidth: 700,
-                }}
-              >
-                {description}
-              </Typography>
-            )}
-
-            {chips.length > 0 && (
-              <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ mt: 1.25, rowGap: 1 }}>
-                {chips.map((label) => (
-                  <HeaderMiniChip key={label} label={label} />
-                ))}
-              </Stack>
-            )}
-          </Box>
-        </Stack>
-
-        {actions ??
-          (actionLabel && (
-            <PrimaryButton onClick={onAction} sx={{ alignSelf: { xs: 'stretch', sm: 'center' } }}>
-              {actionLabel}
-            </PrimaryButton>
-          ))}
-      </Stack>
-    </Card>
+      {actions ??
+        (actionLabel && (
+          <PrimaryButton
+            onClick={onAction}
+            sx={{ alignSelf: { xs: 'flex-start', sm: 'flex-end' } }}
+          >
+            {actionLabel}
+          </PrimaryButton>
+        ))}
+    </Stack>
   );
 }

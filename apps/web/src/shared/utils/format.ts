@@ -6,9 +6,12 @@ export function formatDate(value: string | null | undefined): string {
   // Una fecha sin hora se toma como día local, no UTC (si no, en Argentina muestra el día anterior).
   const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
+  // formatToParts: sin los "de" de es-AR ("1 de dic de 2026" → "1 dic 2026").
   return new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })
-    .format(date)
-    .replace('.', '');
+    .formatToParts(date)
+    .filter((part) => part.type !== 'literal')
+    .map((part) => part.value.replace('.', ''))
+    .join(' ');
 }
 
 export function formatLongDay(date: Date): string {

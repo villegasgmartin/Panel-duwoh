@@ -2,7 +2,6 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { Button, type ButtonProps } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import type { ReactNode } from 'react';
-import { softTint } from './styles';
 
 type PrimaryButtonProps = Omit<ButtonProps, 'startIcon'> & { icon?: ReactNode };
 
@@ -18,14 +17,14 @@ export function PrimaryButton({
       startIcon={icon}
       sx={[
         {
-          height: 40,
-          px: 1.7,
-          borderRadius: '12px',
-          fontWeight: 800,
+          height: 36,
+          px: 2,
+          borderRadius: '10px',
+          fontWeight: 500,
           boxShadow: 'none',
           whiteSpace: 'nowrap',
-          fontSize: '0.84rem',
-          '& .MuiButton-startIcon': { mr: 0.55 },
+          fontSize: '0.875rem',
+          '& .MuiButton-startIcon': { mr: 0.75, '& svg': { fontSize: 18 } },
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
@@ -36,23 +35,26 @@ export function PrimaryButton({
   );
 }
 
+/** Acción secundaria: superficie elevada con borde fino y texto principal. */
 export function SoftButton({ children, sx, ...props }: ButtonProps) {
   const theme = useTheme();
-  const c = theme.palette.primary.main;
+  const { app } = theme.palette;
   return (
     <Button
       variant="outlined"
       sx={[
         {
-          minHeight: 40,
-          px: 1.8,
-          borderRadius: '14px',
-          color: c,
-          borderColor: alpha(c, 0.28),
-          bgcolor: softTint(theme, c, 0.055, 0.08),
-          fontWeight: 900,
+          height: 36,
+          px: 2,
+          borderRadius: '10px',
+          color: app.text,
+          borderColor: app.borderSoft,
+          bgcolor: app.surfaceSoft,
+          fontWeight: 500,
+          fontSize: '0.875rem',
           whiteSpace: 'nowrap',
-          '&:hover': { borderColor: c, bgcolor: softTint(theme, c, 0.1, 0.14) },
+          '& .MuiButton-startIcon': { mr: 0.75, '& svg': { fontSize: 18, color: app.secondary } },
+          '&:hover': { borderColor: alpha(app.text, 0.16), bgcolor: app.surfaceSoft },
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}

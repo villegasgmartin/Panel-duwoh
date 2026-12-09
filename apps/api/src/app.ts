@@ -84,7 +84,12 @@ export async function buildApp(deps: AppDeps) {
 
   registerErrorHandling(app);
   await app.register(helmet);
-  await app.register(cors, { origin: [config.webOrigin], credentials: true });
+  // @fastify/cors solo permite GET, HEAD y POST por defecto: PATCH, PUT y DELETE van explícitos.
+  await app.register(cors, {
+    origin: [config.webOrigin],
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'],
+  });
   await app.register(cookie);
   const authenticate = registerAuth(app, { config, db, clock });
 
