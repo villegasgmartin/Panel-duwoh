@@ -180,7 +180,13 @@ export function AppDialog({
       }}
     >
       {onSubmit ? (
-        <Box component="form" onSubmit={onSubmit} noValidate>
+        // Columna flex que puede achicarse: así el contenido scrollea y los botones quedan visibles.
+        <Box
+          component="form"
+          onSubmit={onSubmit}
+          noValidate
+          sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}
+        >
           {body}
         </Box>
       ) : (
